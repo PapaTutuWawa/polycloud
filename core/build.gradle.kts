@@ -11,6 +11,12 @@ dependencies {
     // Externalised type definitions
     implementation(project(":pluginApi"))
 
+    // Add all first-party plugins only while developing.
+    developmentOnly(project(":authOidc"))
+    developmentOnly(project(":files"))
+    developmentOnly(project(":stubAuth"))
+    developmentOnly(project(":calendar"))
+
     // SpringBoot
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.validation)
