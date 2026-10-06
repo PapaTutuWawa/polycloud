@@ -15,3 +15,7 @@ dependencies {
 
     testImplementation(libs.bundles.test)
 }
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
