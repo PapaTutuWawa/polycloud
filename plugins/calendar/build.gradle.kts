@@ -29,3 +29,7 @@ dependencies {
     // Testing
     testImplementation(libs.bundles.test)
 }
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
