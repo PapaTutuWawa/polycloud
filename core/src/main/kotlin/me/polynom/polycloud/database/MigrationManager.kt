@@ -5,8 +5,10 @@ import me.polynom.polycloud.database.exceptions.MigrationDatabaseSetupException
 import me.polynom.polycloud.database.exceptions.MigrationFailureException
 import me.polynom.polycloud.persistence.entities.Migration
 import me.polynom.polycloud.persistence.repository.MigrationRepository
+import me.polynom.polycloud.plugins.PluginContexts
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import org.springframework.context.SmartLifecycle
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
@@ -42,7 +44,7 @@ class MigrationManager(
     private val transactionManager: PlatformTransactionManager,
     /** The repository for migration records. */
     private val migrationRepository: MigrationRepository,
-) {
+) : SmartLifecycle {
     /** Logging. */
     private val logger: Logger = LoggerFactory.getLogger(javaClass)
 
@@ -229,6 +231,23 @@ class MigrationManager(
             transactionManager.rollback(status)
             throw MigrationFailureException()
         }
+    }
+
+    @Volatile
+    private var running = false
+
+    // Core's migrations run before any plugin context starts.
+    override fun getPhase() = PluginContexts.PHASE - 1
+
+    override fun isRunning() = running
+
+    override fun start() {
+        runMigrations()
+        running = true
+    }
+
+    override fun stop() {
+        running = false
     }
 
     /**

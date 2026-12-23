@@ -15,7 +15,7 @@ class PluginContext(
 
 interface PluginContextListener {
     /** Called right after the plugin's context has been refreshed. */
-    fun pluginStarted(plugin: PluginContext)
+    fun pluginStarted(plugin: PluginContext) = Unit
 
     /** Called before all plugin contexts are closed. */
     fun pluginsStopped() = Unit
@@ -47,7 +47,7 @@ class PluginContexts(
         get() = started.toList()
 
     // Before the web server, so plugin endpoints exist once requests come in.
-    override fun getPhase() = SmartLifecycle.DEFAULT_PHASE - PHASE_OFFSET
+    override fun getPhase() = PHASE
 
     override fun isRunning() = running
 
@@ -99,8 +99,8 @@ class PluginContexts(
                 }
             }.toMap()
 
-    private companion object {
-        const val PHASE_OFFSET = 4096
+    companion object {
+        const val PHASE = SmartLifecycle.DEFAULT_PHASE - 4096
     }
 }
 
