@@ -31,6 +31,9 @@ dependencies {
     // Database driver
     runtimeOnly(libs.postgresql)
 
+    // Plugin loading
+    implementation(libs.pf4j)
+
     // JWT
     implementation(libs.java.jwt)
 
@@ -41,4 +44,9 @@ dependencies {
 tasks.withType<BootRun> {
     // Enable custom profiles while running locally
     systemProperty("spring.profiles.active", "dev,papatutuwawa,ostylk")
+}
+springBoot {
+    buildInfo {
+        excludes.set(setOf("time"))
+    }
 }
