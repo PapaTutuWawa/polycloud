@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationContext
 import org.springframework.context.ApplicationEvent
 import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import org.springframework.context.support.GenericApplicationContext
 import org.springframework.stereotype.Component
 
 class PluginContext(
@@ -14,6 +15,12 @@ class PluginContext(
 )
 
 interface PluginContextListener {
+    /** Called before the plugin's context is refreshed, to register additional beans. */
+    fun beforeRefresh(
+        plugin: InstalledPlugin,
+        context: GenericApplicationContext,
+    ) = Unit
+
     /** Called right after the plugin's context has been refreshed. */
     fun pluginStarted(plugin: PluginContext) = Unit
 
@@ -82,6 +89,7 @@ class PluginContexts(
         context.classLoader = plugin.classLoader
         exportsFor(plugin).forEach { (name, bean) -> context.beanFactory.registerSingleton(name, bean) }
         context.register(plugin.classLoader.loadClass(plugin.entryClassName))
+        listeners.forEach { it.beforeRefresh(plugin, context) }
 
         withContextClassLoader(plugin.classLoader) { context.refresh() }
         val pluginContext = PluginContext(plugin, context)
