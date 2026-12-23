@@ -21,7 +21,9 @@ tasks.register("jar") {
     }
 }
 
-val pluginProjects = provider { subprojects.filter { it.plugins.hasPlugin("me.polynom.plugin") } }
+val pluginsDir = layout.projectDirectory.dir("plugins").asFile
+val pluginProjects =
+    provider { subprojects.filter { it.plugins.hasPlugin("me.polynom.plugin") && it.projectDir.parentFile == pluginsDir } }
 
 tasks.register("pluginBundles") {
     group = "polycloud"
