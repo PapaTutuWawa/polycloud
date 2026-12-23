@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.calendar.config
 
-import me.polynom.polycloud.apps.calendar.autoconfigure.PluginEnabled
 import org.springdoc.core.models.GroupedOpenApi
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -9,7 +8,6 @@ import org.springframework.context.annotation.Configuration
  * SpringDoc configuration.
  */
 @Configuration
-@PluginEnabled
 open class CalendarSpringdocConfig {
     /**
      * SpringDoc config for the calendar plugin.

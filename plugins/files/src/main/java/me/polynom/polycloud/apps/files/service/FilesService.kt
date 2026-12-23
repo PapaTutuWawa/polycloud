@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.files.service
 
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.exceptions.StoragePathDoesNotExistException
 import me.polynom.polycloud.apps.files.exceptions.StorageWrongTypeException
 import me.polynom.polycloud.apps.files.exceptions.UploadDoesNotExistException
@@ -18,7 +17,6 @@ import java.util.UUID
  * appropriate storage backends depending on which backend a path lies.
  */
 @Component
-@PluginEnabled
 class FilesService(
     val storageService: StorageService,
     val uploadRepository: UploadRepository,

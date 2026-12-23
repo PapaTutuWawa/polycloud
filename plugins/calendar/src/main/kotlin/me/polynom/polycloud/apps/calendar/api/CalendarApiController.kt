@@ -6,7 +6,6 @@ import me.polynom.polycloud.apps.calendar.api.dto.CalendarDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventListingRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventCreationRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventDto
-import me.polynom.polycloud.apps.calendar.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.calendar.service.CalendarService
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -28,7 +27,6 @@ import java.util.UUID
  * Rest controller for the main API.
  */
 @RestController
-@PluginEnabled
 @RequestMapping("/api/apps/calendar")
 @CrossOrigin
 class CalendarApiController(

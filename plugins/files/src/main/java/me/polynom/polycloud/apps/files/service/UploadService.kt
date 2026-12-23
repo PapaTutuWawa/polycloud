@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.files.service
 
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.exceptions.StoragePathDoesNotExistException
 import me.polynom.polycloud.apps.files.exceptions.UploadDoesNotExistException
 import me.polynom.polycloud.apps.files.exceptions.UploadWrongOffsetException
@@ -14,7 +13,6 @@ import java.util.UUID
  * Manages resumable uploads and tracks current upload progress in database.
  */
 @Service
-@PluginEnabled
 class UploadService(
     val uploadRepository: UploadRepository,
     val storageService: StorageService,

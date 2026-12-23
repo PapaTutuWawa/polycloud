@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.auth.oidc.config
 
-import me.polynom.polycloud.apps.auth.oidc.autoconfigure.PluginEnabled
 import org.springdoc.core.models.GroupedOpenApi
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -9,7 +8,6 @@ import org.springframework.context.annotation.Configuration
  * SpringDoc config for OIDC.
  */
 @Configuration
-@PluginEnabled
 open class OidcSpringdocConfig {
     /**
      * SpringDoc config for OIDC.
