@@ -2,7 +2,7 @@
   "id": "calendar",
   "version": "0.0.1-SNAPSHOT",
   "class": "me.polynom.polycloud.apps.calendar.CalendarPlugin",
-  "requires": "0.0.1-SNAPSHOT",
+  "requires": "0.0.1",
   "dependencies": [],
   "exports": []
 }
