@@ -10,6 +10,7 @@ import me.polynom.polycloud.apps.auth.oidc.config.dto.OIDCConfig
 import me.polynom.polycloud.apps.auth.oidc.config.dto.OIDCDiscoveredConfig
 import me.polynom.polycloud.apps.auth.oidc.jwt.JwtRSAKeyProvider
 import me.polynom.polycloud.apps.auth.oidc.rest.OIDCDiscoveryResponse
+import me.polynom.polycloud.plugin.app.PolycloudPluginApplication
 import me.polynom.polycloud.plugin.auth.JwtService
 import me.polynom.polycloud.plugin.auth.PolycloudAuthPlugin
 import me.polynom.polycloud.plugin.auth.dto.AuthPluginData
@@ -36,6 +37,7 @@ import java.nio.charset.StandardCharsets
 /**
  * Auth plugin that allows login via OIDC.
  */
+@PolycloudPluginApplication
 @PluginEnabled
 @RestController
 @RequestMapping("/api/auth/oidc")

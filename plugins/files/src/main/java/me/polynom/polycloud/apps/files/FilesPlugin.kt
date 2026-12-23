@@ -3,9 +3,11 @@ package me.polynom.polycloud.apps.files
 import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.config.StorageConfig
 import me.polynom.polycloud.plugin.app.PolycloudPlugin
+import me.polynom.polycloud.plugin.app.PolycloudPluginApplication
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
+@PolycloudPluginApplication
 @PluginEnabled
 @Component
 class FilesPlugin(

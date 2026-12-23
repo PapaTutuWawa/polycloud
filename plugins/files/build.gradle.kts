@@ -1,30 +1,17 @@
 plugins {
-    id("me.polynom.common")
+    id("me.polynom.plugin")
     alias(libs.plugins.kotlin.jpa)
 }
 
+polycloudPlugin {
+    description = "File storage with resumable uploads"
+}
+
 dependencies {
-    // Plugin types
-    implementation(project(":pluginApi"))
-
-    // Spring MVC
-    compileOnly(libs.spring.boot.starter.webmvc)
-    compileOnly(libs.spring.boot.starter.validation)
-    testImplementation(libs.spring.boot.starter.webmvc)
-    testImplementation(libs.spring.boot.starter.validation)
-
-    // Data JPA
-    compileOnly(libs.spring.boot.starter.data.jpa)
-    testImplementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.hypersistence.utils.hibernate)
 
-    // Serialization
-    implementation(libs.jackson.module.kotlin)
-
-    // Mapstruct
     implementation(libs.mapstruct)
     kapt(libs.mapstruct.processor)
 
-    // Testing
     testImplementation(libs.bundles.spring.test)
 }
