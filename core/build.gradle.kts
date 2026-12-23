@@ -23,6 +23,7 @@ dependencies {
 
     // JSON
     implementation(libs.jackson.module.kotlin)
+    implementation(libs.kotlin.reflect)
 
     // Allow generating OpenAPI specs
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
