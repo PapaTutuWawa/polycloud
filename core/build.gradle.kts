@@ -40,6 +40,7 @@ dependencies {
     // Testing
     testImplementation(libs.bundles.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testRuntimeOnly(libs.h2)
 }
 
 tasks.withType<BootRun> {
@@ -52,7 +53,7 @@ springBoot {
     }
 }
 
-val testPlugins = listOf("alpha", "beta", "provider", "consumer")
+val testPlugins = listOf("alpha", "beta", "provider", "consumer", "notes")
 
 tasks.withType<Test>().configureEach {
     testPlugins.forEach { id ->
