@@ -28,8 +28,8 @@ dependencies {
     // Allow generating OpenAPI specs
     implementation(libs.springdoc.openapi.starter.webmvc.ui)
 
-    // Just use PostgreSQL for development
-    developmentOnly(libs.postgresql)
+    // Database driver
+    runtimeOnly(libs.postgresql)
 
     // JWT
     implementation(libs.java.jwt)
