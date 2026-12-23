@@ -9,12 +9,6 @@ dependencies {
     // Externalised type definitions
     implementation(project(":pluginApi"))
 
-    // Add all first-party plugins only while developing.
-    developmentOnly(project(":authOidc"))
-    developmentOnly(project(":files"))
-    developmentOnly(project(":stubAuth"))
-    developmentOnly(project(":calendar"))
-
     // SpringBoot
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.validation)
@@ -43,9 +37,30 @@ dependencies {
     testRuntimeOnly(libs.h2)
 }
 
+// Plugins loaded by bootRun, e.g. -Ppolycloud.devPlugins=stubAuth,files,calendar,authOidc
+val devPlugins =
+    providers
+        .gradleProperty("polycloud.devPlugins")
+        .orElse("stubAuth,files,calendar")
+        .map { ids -> ids.split(",").map(String::trim).filter(String::isNotEmpty) }
+
+val devPluginsDir = layout.buildDirectory.dir("dev-plugins")
+
+val syncDevPlugins =
+    tasks.register<Sync>("syncDevPlugins") {
+        description = "Collects the plugin bundles loaded by bootRun"
+        into(devPluginsDir)
+        devPlugins.get().forEach { id ->
+            dependsOn(":$id:pluginBundle")
+            from(rootProject.layout.projectDirectory.dir("plugins/$id/build/polycloud-plugin/$id")) { into(id) }
+        }
+    }
+
 tasks.withType<BootRun> {
+    dependsOn(syncDevPlugins)
     // Enable custom profiles while running locally
     systemProperty("spring.profiles.active", "dev,papatutuwawa,ostylk")
+    systemProperty("polycloud.plugins.dir", devPluginsDir.get().asFile.absolutePath)
 }
 springBoot {
     buildInfo {
