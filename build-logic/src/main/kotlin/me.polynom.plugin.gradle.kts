@@ -9,6 +9,7 @@ plugins {
 val polycloudPlugin = extensions.create<PolycloudPluginExtension>("polycloudPlugin")
 polycloudPlugin.id.convention(project.name)
 polycloudPlugin.requiresCore.convention(provider { project.version.toString() })
+extra["polycloudPluginId"] = polycloudPlugin.id
 
 val libs = the<VersionCatalogsExtension>().named("libs")
 val platformLibraries =
