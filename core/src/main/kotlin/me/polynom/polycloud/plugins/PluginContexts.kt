@@ -13,6 +13,14 @@ class PluginContext(
     val context: AnnotationConfigApplicationContext,
 )
 
+interface PluginContextListener {
+    /** Called right after the plugin's context has been refreshed. */
+    fun pluginStarted(plugin: PluginContext)
+
+    /** Called before all plugin contexts are closed. */
+    fun pluginsStopped() = Unit
+}
+
 class PluginsStartedEvent(
     source: Any,
     val contexts: List<PluginContext>,
@@ -26,6 +34,7 @@ class PluginContexts(
     private val installed: InstalledPlugins,
     private val core: ApplicationContext,
     private val registry: PluginRegistry,
+    private val listeners: List<PluginContextListener> = emptyList(),
 ) : SmartLifecycle {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -58,6 +67,7 @@ class PluginContexts(
     }
 
     override fun stop() {
+        listeners.forEach { it.pluginsStopped() }
         started.asReversed().forEach { it.context.close() }
         started.clear()
         registry.update(emptyList())
@@ -74,8 +84,10 @@ class PluginContexts(
         context.register(plugin.classLoader.loadClass(plugin.entryClassName))
 
         withContextClassLoader(plugin.classLoader) { context.refresh() }
+        val pluginContext = PluginContext(plugin, context)
+        listeners.forEach { it.pluginStarted(pluginContext) }
         logger.info("Started plugin {}", plugin)
-        return PluginContext(plugin, context)
+        return pluginContext
     }
 
     private fun exportsFor(plugin: InstalledPlugin): Map<String, Any> =
