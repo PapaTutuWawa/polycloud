@@ -28,6 +28,7 @@ dependencies {
 
     // Testing
     testImplementation(libs.bundles.test)
+    testImplementation(libs.bundles.spring.test)
 }
 
 tasks.withType<Test> {
