@@ -2,6 +2,7 @@ package me.polynom.polycloud.apps.auth.stub
 
 import me.polynom.polycloud.apps.auth.stub.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.auth.stub.dto.AuthResult
+import me.polynom.polycloud.plugin.app.PolycloudPluginApplication
 import me.polynom.polycloud.plugin.auth.JwtService
 import me.polynom.polycloud.plugin.auth.PolycloudAuthPlugin
 import me.polynom.polycloud.plugin.auth.dto.AuthPluginData
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController
  * A simple stub authentication method that only allows a hardcoded credential
  * pair.
  */
+@PolycloudPluginApplication
 @PluginEnabled
 @RestController
 @RequestMapping("/api/auth/stub")
