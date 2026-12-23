@@ -3,6 +3,7 @@
   jdk25,
   gradle_9,
   lib,
+  symlinkJoin,
   makeWrapper,
 }:
 
@@ -10,17 +11,13 @@ let
   jdk = jdk25;
   gradle = gradle_9;
 
-  plugins = [
-    "authOidc"
-    "files"
-    "calendar"
-  ];
+  manifests = lib.mapAttrs' (
+    file: _: lib.nameValuePair (lib.removeSuffix ".json" file) (lib.importJSON ./manifests/${file})
+  ) (builtins.readDir ./manifests);
 
-  pluginBuildTasks = lib.concatMapStringsSep " " (p: ":${p}:pluginBundle") plugins;
+  pluginIds = builtins.attrNames manifests;
 
-  pluginInstallLines = lib.concatMapStringsSep "\n" (p: ''
-    cp -r plugins/${p}/build/polycloud-plugin/${p} $out/share/polycloud/plugins/
-  '') plugins;
+  outputName = id: "plugin_${id}";
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "polycloud";
@@ -37,10 +34,13 @@ stdenv.mkDerivation (finalAttrs: {
     );
   };
 
+  # out only holds core; every plugin bundle is its own output so that a selection of plugins
+  # only pulls the selected ones into a closure.
+  outputs = [ "out" ] ++ map outputName pluginIds;
+
   nativeBuildInputs = [
     gradle
     jdk
-    makeWrapper
   ];
 
   mitmCache = gradle.fetchDeps {
@@ -54,22 +54,45 @@ stdenv.mkDerivation (finalAttrs: {
     "-Porg.gradle.java.installations.auto-download=false"
   ];
 
-  gradleBuildTask = ":core:bootJar ${pluginBuildTasks}";
+  gradleBuildTask = ":core:bootJar pluginBundles";
 
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out/share/polycloud/plugins
     install -Dm444 core/build/libs/core-${finalAttrs.version}.jar $out/share/polycloud/core.jar
 
-    ${pluginInstallLines}
-
-    makeWrapper ${jdk}/bin/java $out/bin/polycloud \
-      --add-flags "-jar $out/share/polycloud/core.jar" \
-      --add-flags "--polycloud.plugins.dir=$out/share/polycloud/plugins"
+    ${lib.concatMapStrings (id: ''
+      mkdir -p ''$${outputName id}/share/polycloud/plugins
+      cp -r plugins/${id}/build/polycloud-plugin/${id} ''$${outputName id}/share/polycloud/plugins/
+    '') pluginIds}
 
     runHook postInstall
   '';
 
-  meta.mainProgram = "polycloud";
+  # No output may refer to a plugin output, otherwise unselected plugins would end up in closures.
+  disallowedReferences = map outputName pluginIds;
+
+  passthru = {
+    inherit jdk;
+
+    plugins = lib.genAttrs pluginIds (
+      id:
+      finalAttrs.finalPackage.${outputName id}
+      // {
+        pluginId = id;
+        manifest = manifests.${id};
+      }
+    );
+
+    withPlugins = import ./with-plugins.nix {
+      inherit lib symlinkJoin makeWrapper;
+      core = finalAttrs.finalPackage;
+      inherit (finalAttrs.finalPackage) plugins;
+    };
+  };
+
+  meta = {
+    description = "Self-hosted cloud built from plugins; use withPlugins to get a runnable server";
+    platforms = lib.platforms.linux;
+  };
 })
