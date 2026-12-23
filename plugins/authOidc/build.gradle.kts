@@ -1,6 +1,5 @@
 plugins {
     kotlin("jvm")
-    kotlin("plugin.serialization")
 }
 
 group = "me.polynom"
@@ -22,7 +21,7 @@ dependencies {
     implementation(project(":pluginBase"))
 
     // JSON
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("tools.jackson.module:jackson-module-kotlin:3.2.+")
 
     // OpenAPI
     compileOnly("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5")
