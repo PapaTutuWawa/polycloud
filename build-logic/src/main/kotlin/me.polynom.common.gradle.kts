@@ -7,7 +7,6 @@ plugins {
     kotlin("kapt")
     id("dev.detekt")
     id("com.diffplug.spotless")
-    id("org.springframework.boot") apply false
     id("io.spring.dependency-management")
     kotlin("plugin.spring")
 }
