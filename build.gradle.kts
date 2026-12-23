@@ -21,6 +21,14 @@ tasks.register("jar") {
     }
 }
 
+val pluginProjects = provider { subprojects.filter { it.plugins.hasPlugin("me.polynom.plugin") } }
+
+tasks.register("pluginBundles") {
+    group = "polycloud"
+    description = "Assembles every plugin into its bundle directory"
+    dependsOn(pluginProjects.map { projects -> projects.map { "${it.path}:pluginBundle" } })
+}
+
 tasks.register("lint") {
     description = "Runs the linter and formatter on all projects"
     subprojects.forEach {

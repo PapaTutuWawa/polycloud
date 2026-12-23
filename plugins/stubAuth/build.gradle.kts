@@ -1,11 +1,7 @@
 plugins {
-    id("me.polynom.common")
+    id("me.polynom.plugin")
 }
 
-dependencies {
-    // Plugin types
-    implementation(project(":pluginApi"))
-
-    compileOnly(libs.spring.boot.starter.webmvc)
-    testImplementation(libs.spring.boot.starter.webmvc)
+polycloudPlugin {
+    description = "Stub authentication with a hardcoded credential pair"
 }
