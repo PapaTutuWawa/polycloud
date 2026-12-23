@@ -2,6 +2,8 @@ package me.polynom.polycloud.auth
 
 import me.polynom.polycloud.plugin.auth.PolycloudAuthPlugin
 import me.polynom.polycloud.plugin.auth.dto.AuthVerificationResult
+import me.polynom.polycloud.plugins.PluginRegistry
+import me.polynom.polycloud.plugins.beansOfType
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
@@ -10,8 +12,7 @@ import org.springframework.stereotype.Service
  */
 @Service
 class AuthenticationManager(
-    /** List of available authentication plugins. */
-    private val authPlugins: List<PolycloudAuthPlugin>,
+    private val registry: PluginRegistry,
 ) {
     /** Logger. */
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -25,7 +26,7 @@ class AuthenticationManager(
         }
 
         val plugin =
-            authPlugins.find a@{
+            registry.beansOfType<PolycloudAuthPlugin>().find a@{
                 // Exclude plugins that do not register a scheme.
                 val scheme = it.getData().scheme ?: return@a false
                 scheme == parts[0]
