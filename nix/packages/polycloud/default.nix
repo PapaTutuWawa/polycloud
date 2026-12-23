@@ -28,7 +28,13 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = lib.fileset.toSource {
     root = ../../..;
-    fileset = lib.fileset.gitTracked ../../..;
+    fileset = lib.fileset.difference (lib.fileset.gitTracked ../../..) (
+      lib.fileset.unions [
+        ../../../nix
+        ../../../flake.nix
+        ../../../flake.lock
+      ]
+    );
   };
 
   nativeBuildInputs = [
