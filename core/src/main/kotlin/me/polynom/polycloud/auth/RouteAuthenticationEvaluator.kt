@@ -1,6 +1,8 @@
 package me.polynom.polycloud.auth
 
 import me.polynom.polycloud.plugin.security.PathAuthenticationConfig
+import me.polynom.polycloud.plugins.PluginRegistry
+import me.polynom.polycloud.plugins.beansOfType
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -10,25 +12,27 @@ import org.springframework.stereotype.Service
  */
 @Service
 class RouteAuthenticationEvaluator(
-    /** The path configurations. */
-    configs: List<PathAuthenticationConfig>,
+    private val registry: PluginRegistry,
 ) {
     /** Logging. */
     private val logger: Logger = LoggerFactory.getLogger(javaClass)
 
     /** The trie that holds all authenticated paths. */
-    private val pathTrie: PathTrie = PathTrie("root")
+    @Volatile
+    private var pathTrie: PathTrie = buildTrie()
 
-    init {
+    private fun buildTrie(): PathTrie {
+        val trie = PathTrie("root")
         var addedRoutes = 0
-        configs.forEach { config ->
+        registry.beansOfType<PathAuthenticationConfig>().forEach { config ->
             config.paths.forEach {
-                pathTrie.addPath(it.pathTemplate, it.authenticated)
+                trie.addPath(it.pathTemplate, it.authenticated)
                 addedRoutes++
             }
         }
 
         logger.info("Added [{}] authenticated routes", addedRoutes)
+        return trie
     }
 
     /**
