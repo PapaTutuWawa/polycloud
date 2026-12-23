@@ -7,7 +7,7 @@ plugins {
 
 dependencies {
     // Externalised type definitions
-    implementation(project(":pluginBase"))
+    implementation(project(":pluginApi"))
 
     // Add all first-party plugins only while developing.
     developmentOnly(project(":authOidc"))

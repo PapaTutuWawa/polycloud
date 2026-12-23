@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     // Plugin types
-    implementation(project(":pluginBase"))
+    implementation(project(":pluginApi"))
 
     // Spring MVC
     compileOnly(libs.spring.boot.starter.webmvc)

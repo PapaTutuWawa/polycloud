@@ -8,8 +8,8 @@ pluginManagement {
 include("core")
 
 // Plugin types
-include("pluginBase")
-project(":pluginBase").projectDir = file("plugins/pluginBase")
+include("pluginApi")
+project(":pluginApi").projectDir = file("plugins/pluginApi")
 
 // OIDC Plugin
 include("authOidc")

@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     // Plugin types
-    implementation(project(":pluginBase"))
+    implementation(project(":pluginApi"))
 
     // Spring
     compileOnly(libs.spring.boot.starter)
