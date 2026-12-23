@@ -72,3 +72,8 @@ configurations.matching { it.name.startsWith("detekt") }.configureEach {
         }
     }
 }
+
+tasks.withType<AbstractArchiveTask>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
