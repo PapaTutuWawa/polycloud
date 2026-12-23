@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.auth.stub
 
-import me.polynom.polycloud.apps.auth.stub.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.auth.stub.dto.AuthResult
 import me.polynom.polycloud.plugin.app.PolycloudPluginApplication
 import me.polynom.polycloud.plugin.auth.JwtService
@@ -8,6 +7,7 @@ import me.polynom.polycloud.plugin.auth.PolycloudAuthPlugin
 import me.polynom.polycloud.plugin.auth.dto.AuthPluginData
 import me.polynom.polycloud.plugin.auth.dto.AuthVerificationResult
 import org.slf4j.LoggerFactory
+import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController
  * pair.
  */
 @PolycloudPluginApplication
-@PluginEnabled
+@Profile("dev", "test")
 @RestController
 @RequestMapping("/api/auth/stub")
 class StubAuthPlugin(

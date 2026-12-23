@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.files.api
 
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.constants.TusConstants
 import me.polynom.polycloud.apps.files.constants.TusHeaders
 import me.polynom.polycloud.apps.files.exceptions.StoragePathDoesNotExistException
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import java.io.FileNotFoundException
 
 @RestControllerAdvice(assignableTypes = [FilesApiController::class, FilesUploadApiController::class])
-@PluginEnabled
 class FilesExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     @ExceptionHandler(StoragePathDoesNotExistException::class)
