@@ -35,9 +35,21 @@
         };
       }) nixpkgs.legacyPackages;
 
-      packages = builtins.mapAttrs (system: pkgs: {
-        default = pkgs.callPackage ./nix/packages/polycloud { };
-      }) nixpkgs.legacyPackages;
+      overlays.default = final: prev: {
+        polycloud = final.callPackage ./nix/packages/polycloud { };
+      };
+
+      packages = builtins.mapAttrs (
+        system: pkgs:
+        let
+          polycloud = pkgs.callPackage ./nix/packages/polycloud { };
+        in
+        {
+          inherit polycloud;
+          # Every shipped plugin except the stub login, which is only for development.
+          default = polycloud.withPlugins (p: builtins.attrValues (removeAttrs p [ "stubAuth" ]));
+        }
+      ) nixpkgs.legacyPackages;
 
       devShells = builtins.mapAttrs (system: pkgs: {
         default = pkgs.callPackage ./nix/shell.nix {
