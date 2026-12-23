@@ -1,15 +1,13 @@
 package me.polynom.polycloud.apps.files
 
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.config.StorageConfig
 import me.polynom.polycloud.plugin.app.PolycloudPlugin
 import me.polynom.polycloud.plugin.app.PolycloudPluginApplication
 import org.slf4j.LoggerFactory
-import org.springframework.stereotype.Component
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 
 @PolycloudPluginApplication
-@PluginEnabled
-@Component
+@EnableJpaRepositories
 class FilesPlugin(
     val storageConfig: StorageConfig,
 ) : PolycloudPlugin {

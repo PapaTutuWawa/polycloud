@@ -1,7 +1,6 @@
 package me.polynom.polycloud.apps.files.api
 
 import me.polynom.polycloud.apps.files.api.dto.UploadSlotDto
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.mappers.EntryMetaMapper
 import me.polynom.polycloud.apps.files.service.FilesService
 import me.polynom.polycloud.apps.files.storage.StoragePath
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
-@PluginEnabled
 @RequestMapping("/api/apps/files")
 class FilesApiController(
     val filesService: FilesService,

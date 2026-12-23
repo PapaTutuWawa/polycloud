@@ -1,14 +1,12 @@
 package me.polynom.polycloud.apps.files.converters
 
 import me.polynom.polycloud.apps.files.api.dto.TusUploadMetadata
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.exceptions.TusInvalidUploadMetadataException
 import org.springframework.core.convert.converter.Converter
 import org.springframework.stereotype.Component
 import java.util.Base64
 
 @Component
-@PluginEnabled
 class UploadMetadataConverter : Converter<String, TusUploadMetadata> {
     private val keyRegex = Regex("^[\\x21-\\x7E]+$")
     private val decoder = Base64.getDecoder()

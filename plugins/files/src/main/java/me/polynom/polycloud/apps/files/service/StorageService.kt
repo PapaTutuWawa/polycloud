@@ -1,6 +1,5 @@
 package me.polynom.polycloud.apps.files.service
 
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.config.StorageConfig
 import me.polynom.polycloud.apps.files.storage.Storage
 import me.polynom.polycloud.apps.files.storage.StoragePath
@@ -15,7 +14,6 @@ import kotlin.math.min
  * if toplevel backends do not provide folders to reach nested backend.
  */
 @Component
-@PluginEnabled
 class StorageService(
     storageConfig: StorageConfig,
 ) {
