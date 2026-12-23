@@ -537,8 +537,8 @@ class YearlyRecurrenceTests {
             events.addLast(date)
         }
 
-        assertThat(events).hasSize(3)
-        assertThat(events).contains(
+        assertThat(events).containsExactly(
+            ZonedDateTime.of(2026, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2027, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2028, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2029, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
@@ -608,8 +608,8 @@ class YearlyRecurrenceTests {
             events.addLast(date)
         }
 
-        assertThat(events).hasSize(3)
-        assertThat(events).contains(
+        assertThat(events).containsExactly(
+            ZonedDateTime.of(2026, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2027, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2028, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
             ZonedDateTime.of(2029, 9, 1, 0, 0, 0, 0, ZoneId.of("Europe/Berlin")),
