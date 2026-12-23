@@ -50,3 +50,15 @@ springBoot {
         excludes.set(setOf("time"))
     }
 }
+
+val testPlugins = listOf("alpha", "beta", "provider", "consumer")
+
+tasks.withType<Test>().configureEach {
+    testPlugins.forEach { id ->
+        dependsOn(":testPlugin${id.replaceFirstChar(Char::uppercase)}:pluginBundle")
+        systemProperty(
+            "polycloud.test-plugin.$id",
+            layout.projectDirectory.dir("testPlugins/$id/build/polycloud-plugin/$id").asFile.absolutePath,
+        )
+    }
+}
