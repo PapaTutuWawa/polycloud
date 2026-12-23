@@ -4,7 +4,6 @@ import com.auth0.jwk.JwkProvider
 import com.auth0.jwk.JwkProviderBuilder
 import com.auth0.jwt.JWT
 import com.auth0.jwt.exceptions.JWTVerificationException
-import kotlinx.serialization.json.Json
 import me.polynom.polycloud.apps.auth.oidc.api.dto.AuthResult
 import me.polynom.polycloud.apps.auth.oidc.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.auth.oidc.config.dto.OIDCConfig
@@ -27,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -44,6 +44,8 @@ class OIDCAuthPlugin(
     val config: OIDCConfig,
     /** The JWT service. */
     val jwtService: JwtService,
+    /** JSON mapper of the application. */
+    private val jsonMapper: JsonMapper,
 ) : PolycloudAuthPlugin {
     /** Logging. */
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
@@ -93,7 +95,7 @@ class OIDCAuthPlugin(
             throw IllegalStateException("Failed to discover OIDC metadata")
         }
 
-        val response = Json.decodeFromString<OIDCDiscoveryResponse>(responseRaw.body())
+        val response = jsonMapper.readValue(responseRaw.body(), OIDCDiscoveryResponse::class.java)
         oidcConfig =
             OIDCDiscoveredConfig(
                 authorize = response.authorizationEndpoint,
