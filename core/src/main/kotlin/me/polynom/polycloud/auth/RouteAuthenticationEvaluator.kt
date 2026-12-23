@@ -2,9 +2,11 @@ package me.polynom.polycloud.auth
 
 import me.polynom.polycloud.plugin.security.PathAuthenticationConfig
 import me.polynom.polycloud.plugins.PluginRegistry
+import me.polynom.polycloud.plugins.PluginsStartedEvent
 import me.polynom.polycloud.plugins.beansOfType
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 
 /**
@@ -20,6 +22,11 @@ class RouteAuthenticationEvaluator(
     /** The trie that holds all authenticated paths. */
     @Volatile
     private var pathTrie: PathTrie = buildTrie()
+
+    @EventListener(PluginsStartedEvent::class)
+    fun pluginsStarted() {
+        pathTrie = buildTrie()
+    }
 
     private fun buildTrie(): PathTrie {
         val trie = PathTrie("root")

@@ -3,14 +3,11 @@ package me.polynom.polycloud.plugins
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 import java.nio.file.Path
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-
-private const val CORE_VERSION = "0.0.1"
 
 class InstalledPluginsTest {
     @TempDir
@@ -23,11 +20,7 @@ class InstalledPluginsTest {
         installed?.close()
     }
 
-    private fun install(vararg ids: String) {
-        ids.forEach { id ->
-            File(System.getProperty("polycloud.test-plugin.$id")).copyRecursively(pluginsDir.resolve(id).toFile())
-        }
-    }
+    private fun install(vararg ids: String) = installTestPlugins(pluginsDir, *ids)
 
     private fun load(): InstalledPlugins = InstalledPlugins.load(listOf(pluginsDir), CORE_VERSION).also { installed = it }
 
