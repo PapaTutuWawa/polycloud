@@ -14,15 +14,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
-import java.io.IOException
-import java.net.URI
-import java.net.URL
 import java.net.URLClassLoader
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.util.jar.JarFile
 import kotlin.io.path.listDirectoryEntries
-import kotlin.io.path.readText
 
 /**
  * Extracts the version name of a migration from its filename.
@@ -35,10 +28,8 @@ private fun versionFromMigrationName(name: String): Int = name.split("__")[0].su
 /**
  * Handles the execution of database migration scripts.
  *
- * For a plugin to have migrations there are a couple of requirements:
- * - a plugin must have a "plugin" file in the META-INF directory that contains the plugin name.
- * - migrations (SQL scripts) must be in the db/migrations/ directory.
- * - a single migration file must be of the format "V<version>__<name>.sql"
+ * Migrations are SQL scripts named "V<version>__<name>.sql" in db/migrations/, recorded under "core" or
+ * the plugin id.
  */
 @Service
 class MigrationManager(
@@ -113,101 +104,6 @@ class MigrationManager(
     }
 
     /**
-     * Runs migrations from the filesystem.
-     *
-     * @param url   The URL pointing to the directory where migrations lie.
-     */
-    private fun runFileMigrations(url: URL) {
-        val migrationsPath = Paths.get(url.path)
-        val pluginNamePath = Paths.get(migrationsPath.parent.parent.toString(), "META-INF", "plugin")
-
-        val pluginName: String
-        try {
-            pluginName = pluginNamePath.readText()
-        } catch (exception: IOException) {
-            logger.error("Failed to read plugin name from $pluginNamePath", exception)
-            throw MigrationFailureException()
-        }
-
-        val migrations = Files.list(migrationsPath).toList().toMutableList()
-        migrations.sort()
-        val latestMigration = getLatestMigration(pluginName)
-        logger.debug("Discovered [{}] as latest version for [{}]", pluginName, latestMigration)
-        val migrationsToRun =
-            migrations.filter filter@{
-                if (latestMigration == null) {
-                    return@filter true
-                }
-
-                val version = versionFromMigrationName(it.fileName.toString())
-                version > latestMigration
-            }
-        logger.debug("Discovered migrations for [{}]: [{}]", pluginName, migrations)
-        if (migrationsToRun.isEmpty()) {
-            logger.info("No migrations required for plugin [{}]", pluginName)
-            return
-        }
-
-        for (migration in migrationsToRun) {
-            logger.info("Running migration [{}] for [{}]", migration.fileName, pluginName)
-            runMigration(pluginName, migration.fileName.toString(), migration.readText())
-        }
-    }
-
-    /**
-     * Runs migrations from a plugin JAR.
-     *
-     * @param url   The URL pointing to the JAR.
-     */
-    private fun runJarMigrations(url: URL) {
-        val jarUrl = url.toString().split("!")[0].replace("jar:file:", "")
-        val jar = JarFile(jarUrl)
-
-        // Find out the plugin name
-        val pluginName: String
-        try {
-            pluginName = URI("jar:file:$jarUrl!/META-INF/plugin").toURL().readText()
-        } catch (exception: IOException) {
-            logger.error("Failed to read plugin name from $jarUrl")
-            throw MigrationFailureException(exception)
-        }
-
-        val latestMigration = getLatestMigration(pluginName)
-        logger.debug("Discovered [{}] as latest version for [{}]", pluginName, latestMigration)
-        val migrations =
-            jar.use {
-                it
-                    .entries()
-                    .toList()
-                    .filter {
-                        it.name.startsWith("db/migrations/") && it.name != "db/migrations/"
-                    }.map {
-                        it.name.split("/").last()
-                    }.toMutableList()
-            }
-        val migrationsToRun =
-            migrations.filter filter@{
-                if (latestMigration == null) {
-                    return@filter true
-                }
-
-                val version = versionFromMigrationName(it)
-                version > latestMigration
-            }
-        logger.debug("Discovered migrations for [{}]: [{}]", pluginName, migrations)
-        if (migrationsToRun.isEmpty()) {
-            logger.info("No migrations required for plugin [{}]", pluginName)
-            return
-        }
-
-        for (migration in migrationsToRun) {
-            logger.info("Running migration [{}] for [{}]", migration, pluginName)
-            val content = URI("jar:file:$jarUrl!/db/migrations/$migration").toURL().readText()
-            runMigration(pluginName, migration, content)
-        }
-    }
-
-    /**
      * Runs a single migration from a string inside a transaction.
      *
      * @param pluginName    The name of the plugin.
@@ -260,42 +156,41 @@ class MigrationManager(
      * @param plugin    The installed plugin.
      */
     fun runPluginMigrations(plugin: InstalledPlugin) {
-        initialiseDatabase()
         val jars = plugin.path.listDirectoryEntries("*.jar").map { it.toUri().toURL() }
-        val scripts =
-            URLClassLoader(jars.toTypedArray(), null).use { loader ->
-                PathMatchingResourcePatternResolver(loader)
-                    .getResources("classpath*:db/migrations/V*__*.sql")
-                    .map { it.filename!! to it.getContentAsString(Charsets.UTF_8) }
-            }
+        URLClassLoader(jars.toTypedArray(), null).use { runMigrations(plugin.id, it) }
+    }
 
-        val latestMigration = getLatestMigration(plugin.id)
+    /**
+     * Runs core's own migrations.
+     */
+    fun runMigrations() = runMigrations(CORE, javaClass.classLoader)
+
+    private fun runMigrations(
+        owner: String,
+        classLoader: ClassLoader,
+    ) {
+        initialiseDatabase()
+        val scripts =
+            PathMatchingResourcePatternResolver(classLoader)
+                .getResources("classpath*:db/migrations/V*__*.sql")
+                .map { it.filename!! to it.getContentAsString(Charsets.UTF_8) }
+
+        val latestMigration = getLatestMigration(owner)
+        logger.debug("Discovered [{}] as latest version for [{}]", latestMigration, owner)
         val migrationsToRun =
             scripts
                 .sortedBy { versionFromMigrationName(it.first) }
                 .filter { latestMigration == null || versionFromMigrationName(it.first) > latestMigration }
         if (migrationsToRun.isEmpty()) {
-            logger.info("No migrations required for plugin [{}]", plugin.id)
+            logger.info("No migrations required for [{}]", owner)
         }
         for ((name, content) in migrationsToRun) {
-            logger.info("Running migration [{}] for [{}]", name, plugin.id)
-            runMigration(plugin.id, name, content)
+            logger.info("Running migration [{}] for [{}]", name, owner)
+            runMigration(owner, name, content)
         }
     }
 
-    /**
-     * Discovers all migrations and runs them.
-     */
-    fun runMigrations() {
-        initialiseDatabase()
-        val targets = ClassLoader.getSystemClassLoader().getResources("db/migrations").toList()
-        logger.debug("Found directories [{}]", targets)
-
-        for (target in targets) {
-            when (target.protocol) {
-                "file" -> runFileMigrations(target)
-                "jar" -> runJarMigrations(target)
-            }
-        }
+    private companion object {
+        const val CORE = "core"
     }
 }
