@@ -1,0 +1,8 @@
+{
+  "id": "authOidc",
+  "version": "0.0.1-SNAPSHOT",
+  "class": "me.polynom.polycloud.apps.auth.oidc.OIDCAuthPlugin",
+  "requires": "0.0.1-SNAPSHOT",
+  "dependencies": [],
+  "exports": []
+}

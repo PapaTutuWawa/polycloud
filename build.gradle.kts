@@ -29,6 +29,40 @@ tasks.register("pluginBundles") {
     dependsOn(pluginProjects.map { projects -> projects.map { "${it.path}:pluginBundle" } })
 }
 
+val nixManifestDir = layout.projectDirectory.dir("nix/packages/polycloud/manifests")
+
+@Suppress("UNCHECKED_CAST")
+fun Project.pluginId() = (extra["polycloudPluginId"] as Provider<String>).get()
+
+fun Project.pluginManifest() = layout.buildDirectory.file("polycloud-plugin-descriptor/plugin.json")
+
+tasks.register<Sync>("nixManifests") {
+    group = "polycloud"
+    description = "Copies every plugin's plugin.json to the Nix package for evaluation-time dependency resolution"
+    into(nixManifestDir)
+    pluginProjects.get().forEach { p ->
+        dependsOn("${p.path}:generatePluginDescriptor")
+        from(p.pluginManifest()) { rename { "${p.pluginId()}.json" } }
+    }
+}
+
+tasks.register("nixManifestsCheck") {
+    group = "verification"
+    description = "Fails if the committed Nix plugin manifests are out of date"
+    dependsOn(pluginProjects.map { projects -> projects.map { "${it.path}:generatePluginDescriptor" } })
+    doLast {
+        val stale =
+            pluginProjects.get().filter { p ->
+                val generated = p.pluginManifest().get().asFile
+                val committed = nixManifestDir.file("${p.pluginId()}.json").asFile
+                !committed.exists() || committed.readText() != generated.readText()
+            }
+        if (stale.isNotEmpty()) {
+            throw GradleException("Nix plugin manifests are stale for ${stale.map { it.path }}. Run ./gradlew nixManifests")
+        }
+    }
+}
+
 tasks.register("lint") {
     description = "Runs the linter and formatter on all projects"
     subprojects.forEach {
@@ -44,4 +78,5 @@ tasks.register("ci") {
         dependsOn(it.tasks.named("detekt"))
         dependsOn(it.tasks.named("test"))
     }
+    dependsOn("nixManifestsCheck")
 }

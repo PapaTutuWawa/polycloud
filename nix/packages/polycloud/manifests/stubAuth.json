@@ -1,0 +1,8 @@
+{
+  "id": "stubAuth",
+  "version": "0.0.1-SNAPSHOT",
+  "class": "me.polynom.polycloud.apps.auth.stub.StubAuthPlugin",
+  "requires": "0.0.1-SNAPSHOT",
+  "dependencies": [],
+  "exports": []
+}
