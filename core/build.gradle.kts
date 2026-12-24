@@ -39,6 +39,7 @@ dependencies {
 
     // Testing
     testImplementation(libs.bundles.test)
+    testImplementation(libs.spring.boot.starter.webmvc.test)
 }
 
 tasks.withType<BootRun> {
