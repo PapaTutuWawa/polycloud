@@ -4,7 +4,7 @@
 {
   lib,
   symlinkJoin,
-  makeWrapper,
+  makeBinaryWrapper,
   core,
   plugins,
 }:
@@ -49,7 +49,7 @@ in
 symlinkJoin {
   name = "polycloud-${core.version}";
   paths = map checkCompatible selected;
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [ makeBinaryWrapper ];
 
   postBuild = ''
     mkdir -p $out/share/polycloud/plugins

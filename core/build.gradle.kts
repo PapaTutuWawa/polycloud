@@ -21,8 +21,9 @@ dependencies {
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlin.reflect)
 
-    // Allow generating OpenAPI specs
-    implementation(libs.springdoc.openapi.starter.webmvc.ui)
+    // OpenAPI docs and Swagger UI, only for bootRun
+    compileOnly(libs.springdoc.openapi.starter.webmvc.ui)
+    developmentOnly(libs.springdoc.openapi.starter.webmvc.ui)
 
     // Database driver
     runtimeOnly(libs.postgresql)

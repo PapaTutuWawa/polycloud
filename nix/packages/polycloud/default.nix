@@ -5,18 +5,35 @@
   gradle_9,
   lib,
   symlinkJoin,
-  makeWrapper,
+  makeBinaryWrapper,
 }:
 
 let
   jdk = jdk25_headless;
 
   # core:jreModulesCheck checks this list against jdeps on CI.
-  jre = jre25_minimal.override {
-    inherit jdk;
-    jdkOnBuild = jdk;
-    modules = lib.importJSON ./jre-modules.json;
-  };
+  jreModules = lib.importJSON ./jre-modules.json;
+
+  jre =
+    (jre25_minimal.override {
+      inherit jdk;
+      jdkOnBuild = jdk;
+      modules = jreModules;
+    }).overrideAttrs
+      (_: {
+        # jre.nix runs jlink without size options; the CDS archive replaces the one jlink drops.
+        buildPhase = ''
+          runHook preBuild
+
+          jlink --module-path ${jdk}/lib/openjdk/jmods \
+            --add-modules ${lib.concatStringsSep "," jreModules} \
+            --strip-debug --no-header-files --no-man-pages --compress zip-6 \
+            --generate-cds-archive \
+            --output $out
+
+          runHook postBuild
+        '';
+      });
   gradle = gradle_9;
 
   manifests = lib.mapAttrs' (
@@ -93,7 +110,7 @@ stdenv.mkDerivation (finalAttrs: {
     );
 
     withPlugins = import ./with-plugins.nix {
-      inherit lib symlinkJoin makeWrapper;
+      inherit lib symlinkJoin makeBinaryWrapper;
       core = finalAttrs.finalPackage;
       inherit (finalAttrs.finalPackage) plugins;
     };
