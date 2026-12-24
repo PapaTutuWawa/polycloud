@@ -8,7 +8,8 @@ plugins {
 
 val polycloudPlugin = extensions.create<PolycloudPluginExtension>("polycloudPlugin")
 polycloudPlugin.id.convention(project.name)
-polycloudPlugin.requiresCore.convention(provider { project.version.toString() })
+// The semver expressions PF4J uses cannot contain pre-release versions such as -SNAPSHOT.
+polycloudPlugin.requiresCore.convention(provider { project.version.toString().substringBefore('-') })
 extra["polycloudPluginId"] = polycloudPlugin.id
 
 val libs = the<VersionCatalogsExtension>().named("libs")

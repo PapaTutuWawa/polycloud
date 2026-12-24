@@ -26,3 +26,9 @@ project(":files").projectDir = file("plugins/files")
 // Calendar
 include("calendar")
 project(":calendar").projectDir = file("plugins/calendar")
+// Plugins used by core's plugin loading tests
+listOf("alpha", "beta", "provider", "consumer").forEach {
+    val name = "testPlugin" + it.replaceFirstChar(Char::uppercase)
+    include(name)
+    project(":$name").projectDir = file("core/testPlugins/$it")
+}

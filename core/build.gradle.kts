@@ -31,6 +31,9 @@ dependencies {
     // Database driver
     runtimeOnly(libs.postgresql)
 
+    // Plugin loading
+    implementation(libs.pf4j)
+
     // JWT
     implementation(libs.java.jwt)
 
@@ -41,4 +44,21 @@ dependencies {
 tasks.withType<BootRun> {
     // Enable custom profiles while running locally
     systemProperty("spring.profiles.active", "dev,papatutuwawa,ostylk")
+}
+springBoot {
+    buildInfo {
+        excludes.set(setOf("time"))
+    }
+}
+
+val testPlugins = listOf("alpha", "beta", "provider", "consumer")
+
+tasks.withType<Test>().configureEach {
+    testPlugins.forEach { id ->
+        dependsOn(":testPlugin${id.replaceFirstChar(Char::uppercase)}:pluginBundle")
+        systemProperty(
+            "polycloud.test-plugin.$id",
+            layout.projectDirectory.dir("testPlugins/$id/build/polycloud-plugin/$id").asFile.absolutePath,
+        )
+    }
 }
