@@ -53,26 +53,14 @@ stdenv.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out/share/polycloud/app $out/share/polycloud/plugins
-
-    # Spring's default JarLauncher (see core's bootJar manifest) can't be
-    # extended with external classpath entries, so explode the fat jar
-    # and assemble the classpath ourselves instead of using `-jar`.
-    bootJar=$(readlink -f core/build/libs/core-${finalAttrs.version}.jar)
-    (cd $out/share/polycloud/app && ${jdk}/bin/jar xf "$bootJar")
-    startClass=$(sed -n 's/^Start-Class: *//p' $out/share/polycloud/app/META-INF/MANIFEST.MF | tr -d '\r')
+    mkdir -p $out/share/polycloud/plugins
+    install -Dm444 core/build/libs/core-${finalAttrs.version}.jar $out/share/polycloud/core.jar
 
     ${pluginInstallLines}
 
-    # Flat classpath until core loads plugin bundles itself.
-    pluginClasspath=""
-    for dir in $out/share/polycloud/plugins/*; do
-      pluginClasspath="$pluginClasspath:$dir/*:$dir/lib/*"
-    done
-
     makeWrapper ${jdk}/bin/java $out/bin/polycloud \
-      --add-flags "-cp $out/share/polycloud/app/BOOT-INF/classes:$out/share/polycloud/app/BOOT-INF/lib/*$pluginClasspath" \
-      --add-flags "$startClass"
+      --add-flags "-jar $out/share/polycloud/core.jar" \
+      --add-flags "--polycloud.plugins.dir=$out/share/polycloud/plugins"
 
     runHook postInstall
   '';
