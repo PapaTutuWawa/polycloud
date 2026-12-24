@@ -53,7 +53,7 @@ symlinkJoin {
 
   postBuild = ''
     mkdir -p $out/share/polycloud/plugins
-    makeWrapper ${core.jdk}/bin/java $out/bin/polycloud \
+    makeWrapper ${core.jre}/bin/java $out/bin/polycloud \
       --add-flags "-jar ${core}/share/polycloud/core.jar" \
       --add-flags "--polycloud.plugins.dir=$out/share/polycloud/plugins"
   '';

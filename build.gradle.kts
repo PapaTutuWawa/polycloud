@@ -81,4 +81,5 @@ tasks.register("ci") {
         dependsOn(it.tasks.named("test"))
     }
     dependsOn("nixManifestsCheck")
+    dependsOn(":core:jreModulesCheck")
 }
