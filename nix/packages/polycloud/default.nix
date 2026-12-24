@@ -4,6 +4,7 @@
   jre25_minimal,
   gradle_9,
   lib,
+  callPackage,
   symlinkJoin,
   makeBinaryWrapper,
 }:
@@ -50,11 +51,16 @@ stdenv.mkDerivation (finalAttrs: {
 
   src = lib.fileset.toSource {
     root = ../../..;
-    fileset = lib.fileset.difference (lib.fileset.gitTracked ../../..) (
+    # Only what Gradle reads, so that editing other files doesn't rebuild the package.
+    fileset = lib.fileset.intersection (lib.fileset.gitTracked ../../..) (
       lib.fileset.unions [
-        ../../../nix
-        ../../../flake.nix
-        ../../../flake.lock
+        ../../../build.gradle.kts
+        ../../../settings.gradle.kts
+        ../../../gradle.properties
+        ../../../gradle
+        ../../../build-logic
+        ../../../core
+        ../../../plugins
       ]
     );
   };
@@ -99,6 +105,8 @@ stdenv.mkDerivation (finalAttrs: {
 
   passthru = {
     inherit jre;
+
+    tests.plugins = callPackage ./test-plugins.nix { polycloud = finalAttrs.finalPackage; };
 
     plugins = lib.genAttrs pluginIds (
       id:
