@@ -9,6 +9,8 @@ import me.polynom.polycloud.api.dto.HealthDto
 import me.polynom.polycloud.auth.jwt.JwtAuthPlugin
 import me.polynom.polycloud.plugin.app.PolycloudPlugin
 import me.polynom.polycloud.plugin.auth.PolycloudAuthPlugin
+import me.polynom.polycloud.plugins.PluginRegistry
+import me.polynom.polycloud.plugins.beansOfType
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -19,10 +21,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1")
 class CoreApiController(
-    /** List of active auth plugins. */
-    private val authPlugins: List<PolycloudAuthPlugin>,
-    /** List of active plugins. */
-    private val plugins: List<PolycloudPlugin>,
+    private val registry: PluginRegistry,
 ) {
     /**
      * Endpoint that indicates that the server is up.
@@ -37,7 +36,8 @@ class CoreApiController(
     fun authMechanisms() =
         AuthMechanismsDto(
             mechanisms =
-                authPlugins
+                registry
+                    .beansOfType<PolycloudAuthPlugin>()
                     .filter {
                         // Exclude the middleware auth
                         it !is JwtAuthPlugin
@@ -56,7 +56,8 @@ class CoreApiController(
     fun apps() =
         EnabledAppsDto(
             apps =
-                plugins
+                registry
+                    .beansOfType<PolycloudPlugin>()
                     .filter {
                         it !is PolycloudAuthPlugin
                     }.map {
