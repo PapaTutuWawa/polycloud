@@ -1,6 +1,7 @@
 {
   stdenv,
-  jdk25,
+  jdk25_headless,
+  jre25_minimal,
   gradle_9,
   lib,
   symlinkJoin,
@@ -8,7 +9,14 @@
 }:
 
 let
-  jdk = jdk25;
+  jdk = jdk25_headless;
+
+  # core:jreModulesCheck checks this list against jdeps on CI.
+  jre = jre25_minimal.override {
+    inherit jdk;
+    jdkOnBuild = jdk;
+    modules = lib.importJSON ./jre-modules.json;
+  };
   gradle = gradle_9;
 
   manifests = lib.mapAttrs' (
@@ -73,7 +81,7 @@ stdenv.mkDerivation (finalAttrs: {
   disallowedReferences = map outputName pluginIds;
 
   passthru = {
-    inherit jdk;
+    inherit jre;
 
     plugins = lib.genAttrs pluginIds (
       id:

@@ -1,3 +1,5 @@
+import me.polynom.polycloud.gradle.AssemblePluginBundle
+import me.polynom.polycloud.gradle.CheckJreModules
 import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
@@ -78,4 +80,22 @@ tasks.withType<Test>().configureEach {
             layout.projectDirectory.dir("testPlugins/$id/build/polycloud-plugin/$id").asFile.absolutePath,
         )
     }
+}
+
+val shippedPluginsDir = rootProject.layout.projectDirectory.dir("plugins").asFile
+
+tasks.register<CheckJreModules>("jreModulesCheck") {
+    group = "verification"
+    description = "Fails if core or a plugin needs a JDK module missing from the Nix package's runtime"
+    classpath.from(sourceSets.main.map { it.runtimeClasspath })
+    classpath.from(
+        provider {
+            rootProject.subprojects
+                .filter { it.projectDir.parentFile == shippedPluginsDir }
+                .map { p -> p.tasks.withType<AssemblePluginBundle>().map { it.outputDir } }
+        },
+    )
+    modulesFile.set(rootProject.layout.projectDirectory.file("nix/packages/polycloud/jre-modules.json"))
+    launcher.set(javaToolchains.launcherFor(java.toolchain))
+    report.set(layout.buildDirectory.file("reports/jre-modules.txt"))
 }
