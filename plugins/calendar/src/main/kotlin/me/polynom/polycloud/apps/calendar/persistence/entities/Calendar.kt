@@ -18,13 +18,13 @@ class Calendar(
     @GeneratedValue(GenerationType.UUID)
     var id: UUID? = null,
     /** The display name of the calendar. */
-    var name: String? = null,
+    var name: String,
     /** The optional description of the calendar. */
     var description: String? = null,
     /** The owning user. */
-    var owner: String? = null,
+    var owner: String,
     /** The color of the calendar. */
-    var color: String? = null,
+    var color: String,
     /** Flag controlling whether the calendar is public. */
-    var public: Boolean? = null,
+    var public: Boolean,
 )

@@ -7,10 +7,9 @@ import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
-import jakarta.persistence.GeneratedValue
-import jakarta.persistence.GenerationType
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
-import jakarta.persistence.SecondaryTable
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotNull
 import org.hibernate.annotations.Type
@@ -18,14 +17,24 @@ import java.time.ZonedDateTime
 import java.util.UUID
 
 @Embeddable
-class EventParent {
+class EventOverride(
     /** The recurring event this one belongs to. */
     @Column(name = "parent_id")
-    var parentId: UUID? = null
-
+    var parentId: String? = null,
     /** The counter in the sequence that this event replaces. */
-    @Column(name = "parent_counter")
-    var parentCounter: Long? = null
+    @Column(name = "parent_original_occurence")
+    var originalOccurrence: ZonedDateTime,
+    @Column(name = "parent_override_type")
+    @Enumerated(EnumType.STRING)
+    var parentOverrideType: ParentOverrideType,
+) {
+    enum class ParentOverrideType {
+        /** Overrides the attributes of a single event. */
+        OVERRIDE,
+
+        /** Marks the event as removed. */
+        DELETION,
+    }
 }
 
 /**
@@ -42,54 +51,36 @@ class EventParent {
  */
 @Entity
 @Table(name = "event")
-@SecondaryTable(name = "calendar")
 class Event(
     /** The ID of the event. */
     @Id
-    @GeneratedValue(GenerationType.UUID)
-    var id: UUID? = null,
-
+    var id: String,
     /** The calendar this event belongs to. */
-    var calendar: UUID? = null,
-
+    var calendar: UUID,
     /** Title of the event. */
     @NotNull
-    var title: String? = null,
-
+    var title: String,
     /** The description of the event. */
     @Nullable
-    var description: String? = null,
-
+    var description: String?,
     /** Timerange of the event. */
     @NotNull
     @Column(name = "timeframe")
     @Type(PostgreSQLRangeType::class)
-    var timeframe: Range<ZonedDateTime>? = null,
-
+    var timeframe: Range<ZonedDateTime>,
     /** Is the event an all-day event? */
     @NotNull
     @Column(name = "all_day")
-    var allDay: Boolean? = null,
-
+    var allDay: Boolean,
     /** The place where the event occurs. */
     @Nullable
-    var place: String? = null,
-
+    var place: String?,
     /** Parent event, if set. Only applicable for repeats. */
     @Nullable
-    @Column(name = "repeat_parent")
     @Embedded
-    var parent: EventParent? = null,
-
-    /**
-     * The color of the parent calendar. Defined by the calendar entity itself
-     * and the result of a join, so transient.
-     */
-    @Column(name = "color", table = "calendar")
-    var color: String? = null,
-
+    var virtualEventOverride: EventOverride?,
     /** Repetition config. */
     @Column(name = "repeat")
     @Embedded
-    var repeat: Repetition? = null,
+    var repeat: Repetition?,
 )

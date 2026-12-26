@@ -27,10 +27,11 @@ class RepetitionTests {
     @Test
     fun testPolymorphicDeserializationWeekly() {
         val mapper = jacksonObjectMapper()
-        val result = mapper.readValue(
-            "{\"type\":\"repeat.config.weekly\",\"weekdays\":[1,2,3]}",
-            RepetitionConfig::class.java,
-        )
+        val result =
+            mapper.readValue(
+                "{\"type\":\"repeat.config.weekly\",\"weekdays\":[1,2,3]}",
+                RepetitionConfig::class.java,
+            )
 
         assertThat(result).isNotNull()
         assertThat(result).isInstanceOf(WeeklyRepetitionConfig::class.java)
@@ -40,10 +41,11 @@ class RepetitionTests {
     @Test
     fun testPolymorphicDeserializationMonthly() {
         val mapper = jacksonObjectMapper()
-        val result = mapper.readValue(
-            "{\"type\":\"repeat.config.monthly\",\"sameDay\":true}",
-            RepetitionConfig::class.java,
-        )
+        val result =
+            mapper.readValue(
+                "{\"type\":\"repeat.config.monthly\",\"sameDay\":true}",
+                RepetitionConfig::class.java,
+            )
 
         assertThat(result).isNotNull()
         assertThat(result).isInstanceOf(MonthlyRepetitionConfig::class.java)

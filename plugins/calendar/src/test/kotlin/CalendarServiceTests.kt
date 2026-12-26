@@ -1,5 +1,8 @@
+import jakarta.persistence.EntityManager
+import me.polynom.polycloud.apps.calendar.mappers.CalendarEventMapper
 import me.polynom.polycloud.apps.calendar.mappers.CalendarMapper
-import me.polynom.polycloud.apps.calendar.mappers.EventMapper
+import me.polynom.polycloud.apps.calendar.mappers.CalendarSeriesMapper
+import me.polynom.polycloud.apps.calendar.mappers.RepetitionMapper
 import me.polynom.polycloud.apps.calendar.persistence.entities.Calendar
 import me.polynom.polycloud.apps.calendar.persistence.repository.CalendarRepository
 import me.polynom.polycloud.apps.calendar.persistence.repository.EventRepository
@@ -33,7 +36,10 @@ class CalendarServiceTests {
     private lateinit var calendarMapper: CalendarMapper
 
     @Mock
-    private lateinit var eventMapper: EventMapper
+    private lateinit var calendarEventMapper: CalendarEventMapper
+
+    @Mock
+    private lateinit var calendarSeriesMapper: CalendarSeriesMapper
 
     @Mock
     private lateinit var transactionTemplate: TransactionTemplate
@@ -41,22 +47,31 @@ class CalendarServiceTests {
     @Mock
     private lateinit var virtualEventService: VirtualEventService
 
+    @Mock
+    private lateinit var repetitionMapper: RepetitionMapper
+
+    @Mock
+    private lateinit var entityManager: EntityManager
+
     private val calendarService: CalendarService
         get() =
             CalendarService(
-                calendarRepo,
-                eventRepo,
-                userContext,
-                calendarMapper,
-                eventMapper,
-                transactionTemplate,
-                virtualEventService,
+                calendarRepository = calendarRepo,
+                eventRepository = eventRepo,
+                userContext = userContext,
+                calendarMapper = calendarMapper,
+                eventMapper = calendarEventMapper,
+                eventSeriesMapper = calendarSeriesMapper,
+                transactionTemplate = transactionTemplate,
+                virtualEventService = virtualEventService,
+                repetitionMapper = repetitionMapper,
+                entityManager = entityManager,
             )
 
     @Test
     fun test_getCalenderByIdWithAccessCheck_unauthenticated_calendarExists_nonPublic() {
         val id = UUID.randomUUID()
-        val calendar = Calendar(public = false)
+        val calendar = createCalendar("", false)
         whenever(userContext.getUser()).thenReturn(null)
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
@@ -68,7 +83,7 @@ class CalendarServiceTests {
     @Test
     fun test_getCalenderByIdWithAccessCheck_unauthenticated_calendarExists_public() {
         val id = UUID.randomUUID()
-        val calendar = Calendar(public = true)
+        val calendar = createCalendar("", true)
         whenever(userContext.getUser()).thenReturn(null)
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
@@ -92,7 +107,7 @@ class CalendarServiceTests {
     fun test_getCalenderByIdWithAccessCheck_authenticated_calendarExists_owner() {
         val id = UUID.randomUUID()
         val username = "user"
-        val calendar = Calendar(owner = username, public = false)
+        val calendar = createCalendar(username, false)
         whenever(userContext.getUser()).thenReturn(
             AuthVerificationResult(username, emptyList()),
         )
@@ -107,7 +122,7 @@ class CalendarServiceTests {
     fun test_getCalenderByIdWithAccessCheck_authenticated_calendarExists_notOwner_public() {
         val id = UUID.randomUUID()
         val username = "user"
-        val calendar = Calendar(owner = "someone-else", public = true)
+        val calendar = createCalendar("someone-else", true)
         whenever(userContext.getUser()).thenReturn(
             AuthVerificationResult(username, emptyList()),
         )
@@ -122,7 +137,7 @@ class CalendarServiceTests {
     fun test_getCalenderByIdWithAccessCheck_authenticated_calendarExists_notOwner_notPublic() {
         val id = UUID.randomUUID()
         val username = "user"
-        val calendar = Calendar(owner = "someone-else", public = false)
+        val calendar = createCalendar("someone-else", false)
         whenever(userContext.getUser()).thenReturn(
             AuthVerificationResult(username, emptyList()),
         )
@@ -146,4 +161,17 @@ class CalendarServiceTests {
         assertNull(response.first)
         assertEquals(404, response.second)
     }
+
+    private fun createCalendar(
+        owner: String,
+        public: Boolean,
+    ): Calendar =
+        Calendar(
+            id = UUID.randomUUID(),
+            owner = owner,
+            public = public,
+            name = "test calendar",
+            description = null,
+            color = "#ffffff",
+        )
 }

@@ -3,9 +3,10 @@ package me.polynom.polycloud.apps.calendar.api
 import io.swagger.v3.oas.annotations.Operation
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarCreationRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarDto
+import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventListingRequestDto
+import me.polynom.polycloud.apps.calendar.api.dto.CalendarSeriesDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventCreationRequestDto
-import me.polynom.polycloud.apps.calendar.api.dto.EventDto
 import me.polynom.polycloud.apps.calendar.service.CalendarService
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -69,22 +70,29 @@ class CalendarApiController(
     fun createEvent(
         @PathVariable calendarId: UUID,
         @RequestBody request: EventCreationRequestDto,
-    ): ResponseEntity<EventDto> = service.createEvent(calendarId, request)
+    ): ResponseEntity<CalendarSeriesDto> = service.createEvent(calendarId, request)
 
     @Operation(summary = "Updates an event.")
     @PatchMapping("/calendar/{calendarId}/event")
     @ResponseStatus(HttpStatus.OK)
     fun patchEvent(
         @PathVariable calendarId: UUID,
-        @RequestBody event: EventDto,
-    ): ResponseEntity<EventDto> = service.patchEvent(calendarId, event)
+        @RequestBody event: CalendarSeriesDto,
+    ): ResponseEntity<CalendarSeriesDto> = service.patchEvent(calendarId, event)
 
     @Operation(summary = "Deletes an event.")
     @DeleteMapping("/calendar/{calendarId}/event/{eventId}")
     fun deleteEvent(
         @PathVariable calendarId: UUID,
-        @PathVariable eventId: UUID,
+        @PathVariable eventId: String,
     ): ResponseEntity<Void> = service.deleteEvent(calendarId, eventId)
+
+    @Operation(summary = "Retrieves a single series event.")
+    @GetMapping("/calendar/{calendarId}/event/{eventId}")
+    fun getEvent(
+        @PathVariable calendarId: UUID,
+        @PathVariable eventId: String,
+    ): ResponseEntity<CalendarSeriesDto> = service.getEvent(calendarId, eventId)
 
     @Operation(summary = "Lists events in multiple calendars.")
     @PostMapping("/calendar/events")
@@ -93,5 +101,5 @@ class CalendarApiController(
         @RequestParam("start") start: Long,
         @RequestParam("end") end: Long,
         @RequestParam("tz") timezone: String,
-    ): ResponseEntity<List<EventDto>> = service.getEventsForMultipleCalendars(request, start, end, timezone)
+    ): ResponseEntity<List<CalendarEventDto>> = service.getEventsForMultipleCalendars(request, start, end, timezone)
 }

@@ -9,9 +9,11 @@ import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.runApplication
 import org.springframework.context.event.EventListener
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories
 
 @SpringBootApplication
 @EnableConfigurationProperties(JwtConfig::class)
+@EnableJpaRepositories(basePackages = ["me.polynom.polycloud.persistence"])
 class PolycloudApplication(
     private val registry: PluginRegistry,
 ) {

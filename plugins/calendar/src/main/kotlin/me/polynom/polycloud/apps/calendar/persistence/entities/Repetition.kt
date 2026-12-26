@@ -9,7 +9,9 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.validation.constraints.NotNull
 import me.polynom.polycloud.apps.calendar.persistence.types.RepetitionUserType
+import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.Type
+import org.hibernate.type.SqlTypes
 import java.time.ZonedDateTime
 
 /**
@@ -47,7 +49,7 @@ enum class RepeatMode {
         value = WeeklyRepetitionConfig::class,
     ),
 )
-open class RepetitionConfig { }
+open class RepetitionConfig
 
 /**
  * Extra config for monthly event repeats.
@@ -55,7 +57,7 @@ open class RepetitionConfig { }
 class MonthlyRepetitionConfig(
     /** Should the repetition happen every month on the same day of the month? */
     var sameDay: Boolean,
-) : RepetitionConfig() {}
+) : RepetitionConfig()
 
 /**
  * Extra config for weekly event repeats.
@@ -81,23 +83,19 @@ data class Repetition(
     @Column("repeat_mode")
     @NotNull
     @Enumerated(EnumType.STRING)
-    var repeatMode: RepeatMode? = null,
-
+    var repeatMode: RepeatMode,
     /** Repeat n times. */
     @Column("repeat_times")
-    var repeatTimes: Int? = null,
-
+    var repeatTimes: Int?,
     /** Repeat until this date. */
     @Column("repeat_until")
-    var repeatUntil: ZonedDateTime? = null,
-
+    var repeatUntil: ZonedDateTime?,
     /** Rough query for until when the repeat is valid (computed either from repeatUntil or repeatTimes) */
     @Column("repeat_valid_until")
     @Nullable
-    var repeatTimeframeEnd: ZonedDateTime? = null,
-
+    var repeatTimeframeEnd: ZonedDateTime?,
     /** Extra config for the repetition. */
     @Type(RepetitionUserType::class)
     @Column("repeat_config")
-    var repeatConfig: RepetitionConfig? = null,
+    var repeatConfig: RepetitionConfig?,
 )

@@ -9,6 +9,7 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 import tools.jackson.module.kotlin.readValue
 import java.sql.PreparedStatement
 import java.sql.ResultSet
+import java.sql.SQLType
 
 /**
  * User type for the repetition JSON config.
@@ -18,7 +19,7 @@ class RepetitionUserType : UserType<RepetitionConfig> {
         private val objectMapper = jacksonObjectMapper()
     }
 
-    override fun getSqlType(): Int = SqlTypes.OTHER
+    override fun getSqlType(): Int = SqlTypes.JSON
 
     override fun returnedClass(): Class<RepetitionConfig> = RepetitionConfig::class.java
 
@@ -26,7 +27,11 @@ class RepetitionUserType : UserType<RepetitionConfig> {
 
     override fun isMutable(): Boolean = false
 
-    override fun nullSafeGet(rs: ResultSet, position: Int, options: WrapperOptions): RepetitionConfig? {
+    override fun nullSafeGet(
+        rs: ResultSet,
+        position: Int,
+        options: WrapperOptions,
+    ): RepetitionConfig? {
         val value = rs.getString(position) ?: return null
 
         try {
@@ -41,12 +46,16 @@ class RepetitionUserType : UserType<RepetitionConfig> {
         st: PreparedStatement,
         value: RepetitionConfig?,
         position: Int,
-        options: WrapperOptions
+        options: WrapperOptions,
     ) {
         if (value == null) {
             st.setNull(position, SqlTypes.OTHER)
         } else {
-            st.setString(position, objectMapper.writeValueAsString(value))
+            st.setObject(
+                position,
+                objectMapper.writeValueAsString(value),
+                SqlTypes.OTHER,
+            )
         }
     }
 }

@@ -63,7 +63,6 @@ class DailyRecurrenceTests {
         )
     }
 
-
     @Test
     fun testDailyRecurrenceUntilViewBeforeEventStartPast() {
         val recurrence =

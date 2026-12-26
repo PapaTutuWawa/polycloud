@@ -10,17 +10,30 @@ import java.util.UUID
 /**
  * Repository for event entities.
  */
-interface EventRepository : CrudRepository<Event, UUID> {
+interface EventRepository : CrudRepository<Event, String> {
     /**
      * Deletes an event based on the event ID and the calendar.
      *
      * @param calendar  The calendar's UUID.
-     * @param id        The event's UUID.
+     * @param id        The event's ID.
      */
     fun deleteByCalendarAndId(
         calendar: UUID,
-        id: UUID,
+        id: String,
     )
+
+    /**
+     * Finds an event by its ID and the associated calendar.
+     *
+     * @param calendar The calendar's UUID.
+     * @param id       The event's ID.
+     */
+    fun findByCalendarAndId(
+        calendar: UUID,
+        id: String,
+    ): Event?
+
+    // TODO: Unify this with the other API.
 
     /**
      * Finds all events that somehow overlap with the specified timeframe.
@@ -28,12 +41,10 @@ interface EventRepository : CrudRepository<Event, UUID> {
      * @param calendarIds   The UUIDs of the calendars.
      * @param timeframe     The timeframe that has to overlap the event's duration.
      */
-    // TODO: Unify this with the other API.
     @NativeQuery(
         """
         SELECT
-            event.*,
-            calendar.color
+            event.*
         FROM
             event
         JOIN calendar ON event.calendar = calendar.id
@@ -72,5 +83,5 @@ interface EventRepository : CrudRepository<Event, UUID> {
             event.parent_id IN ?1
         """,
     )
-    fun findAllByParentIds(parentIds: List<UUID>): List<Event>
+    fun findAllByParentIds(parentIds: List<String>): List<Event>
 }

@@ -1,15 +1,20 @@
 package me.polynom.polycloud.apps.calendar.service
 
 import io.hypersistence.utils.hibernate.type.range.Range
+import jakarta.persistence.EntityManager
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarCreationRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarDto
+import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventListingRequestDto
+import me.polynom.polycloud.apps.calendar.api.dto.CalendarSeriesDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventCreationRequestDto
-import me.polynom.polycloud.apps.calendar.api.dto.EventDto
+import me.polynom.polycloud.apps.calendar.mappers.CalendarEventMapper
 import me.polynom.polycloud.apps.calendar.mappers.CalendarMapper
-import me.polynom.polycloud.apps.calendar.mappers.EventMapper
+import me.polynom.polycloud.apps.calendar.mappers.CalendarSeriesMapper
+import me.polynom.polycloud.apps.calendar.mappers.RepetitionMapper
 import me.polynom.polycloud.apps.calendar.persistence.entities.Calendar
 import me.polynom.polycloud.apps.calendar.persistence.entities.Event
+import me.polynom.polycloud.apps.calendar.persistence.entities.EventOverride
 import me.polynom.polycloud.apps.calendar.persistence.repository.CalendarRepository
 import me.polynom.polycloud.apps.calendar.persistence.repository.EventRepository
 import me.polynom.polycloud.plugin.auth.UserContext
@@ -32,24 +37,24 @@ import java.util.UUID
 class CalendarService(
     /** The calendar CRUD repository. */
     private val calendarRepository: CalendarRepository,
-
     /** The event CRUD repository. */
     private val eventRepository: EventRepository,
-
     /** The user context. */
     private val userContext: UserContext,
-
     /** The mapper for calendar entities. */
     private val calendarMapper: CalendarMapper,
-
     /** The mapper for event entities. */
-    private val eventMapper: EventMapper,
-
+    private val eventMapper: CalendarEventMapper,
+    /** Mapper for event series. */
+    private val eventSeriesMapper: CalendarSeriesMapper,
     /** Transaction management. */
     private val transactionTemplate: TransactionTemplate,
-
     /** Virtual event handler. */
     private val virtualEventService: VirtualEventService,
+    /** Mapper for repetition configuration. */
+    private val repetitionMapper: RepetitionMapper,
+    /** JPA entity manager */
+    private val entityManager: EntityManager,
 ) {
     /** Logging. */
     private val logger: Logger = LoggerFactory.getLogger(javaClass)
@@ -123,25 +128,31 @@ class CalendarService(
     fun createEvent(
         calendarId: UUID,
         eventCreationRequest: EventCreationRequestDto,
-    ): ResponseEntity<EventDto> {
+    ): ResponseEntity<CalendarSeriesDto> {
         // Deny the request if there is anything wrong with the user's request.
         val calendar = getCalendarByIdWithAccessCheck(calendarId)
         if (calendar.first == null) {
             return ResponseEntity.status(calendar.second).build()
         }
 
+        logger.debug("Recurrence [{}]", eventCreationRequest.recurrence)
+
         val entity =
             Event(
+                id = UUID.randomUUID().toString(),
                 calendar = calendarId,
                 title = eventCreationRequest.title,
                 description = eventCreationRequest.description,
                 timeframe = Range.closed(eventCreationRequest.start, eventCreationRequest.end),
                 allDay = eventCreationRequest.allDay,
                 place = eventCreationRequest.place,
+                // NOTE: No need to handle virtual event overrides since we would do that using
+                //       the patch endpoint.
+                virtualEventOverride = null,
+                repeat = repetitionMapper.toDatabaseRepetitionConfig(eventCreationRequest.recurrence),
             )
         eventRepository.save(entity)
-        entity.color = calendar.first!!.color
-        return ResponseEntity.ok(eventMapper.eventToEventDto(entity))
+        return ResponseEntity.ok(eventSeriesMapper.seriesToSeriesDto(entity, calendar.first!!.color))
     }
 
     /**
@@ -158,7 +169,7 @@ class CalendarService(
         start: Long,
         end: Long,
         timezone: String,
-    ): ResponseEntity<List<EventDto>> {
+    ): ResponseEntity<List<CalendarEventDto>> {
         val zone = ZoneId.of(timezone)
         val viewStart = ZonedDateTime.ofInstant(Instant.ofEpochMilli(start), zone)
         val viewEnd = ZonedDateTime.ofInstant(Instant.ofEpochMilli(end), zone)
@@ -166,20 +177,27 @@ class CalendarService(
             eventRepository
                 .findAllByCalenderIdsAndTimeframeOverlapWithTimeframe(
                     userContext.getUser()?.username,
-                    request.calendars.map(UUID::fromString),
+                    request.calendars,
                     Range.closed(viewStart, viewEnd),
                 )
+        val calendarColors =
+            calendarRepository
+                .findAllByIds(request.calendars, userContext.getUser()?.username)
+                .associate { it.id!! to it.color }
 
         // Find event overrides.
-        val recurringEvents = rawEvents
-            .filter { it.repeat != null }
-            .map { it.id!! }
-        val eventOverrides = eventRepository
-            .findAllByParentIds(recurringEvents)
-            .groupBy { it.parent!!.parentId!! }
+        val recurringEvents =
+            rawEvents
+                .filter { it.repeat != null }
+                .map { it.id }
+        val eventOverrides =
+            eventRepository
+                .findAllByParentIds(recurringEvents)
+                .groupBy { it.virtualEventOverride!!.parentId!! }
 
         logger.debug("Found [{}] events and [{}] overrides in the database", rawEvents.size, eventOverrides.size)
-        val events = rawEvents
+        val events =
+            rawEvents
                 .map ret@{
                     if (it.repeat != null) {
                         return@ret virtualEventService.processEvent(
@@ -187,9 +205,10 @@ class CalendarService(
                             viewStart,
                             viewEnd,
                             eventOverrides,
+                            calendarColors,
                         )
                     } else {
-                        return@ret listOf(eventMapper.eventToEventDto(it))
+                        return@ret listOf(eventMapper.eventToEventDto(it, calendarColors[it.calendar]!!))
                     }
                 }.flatten()
 
@@ -233,13 +252,33 @@ class CalendarService(
      */
     fun deleteEvent(
         calendarId: UUID,
-        eventId: UUID,
+        eventId: String,
     ): ResponseEntity<Void> {
+        logger.debug("Delete event [{}]", eventId)
+
         // TODO: No idea why we need a transaction here but not in the other functions
-        return transactionTemplate.execute<ResponseEntity<Void>> ret@{
+        return transactionTemplate.execute ret@{
             val calendar = getCalendarByIdWithAccessCheck(calendarId)
             if (calendar.first == null) {
                 return@ret ResponseEntity.status(calendar.second).build()
+            }
+
+            if (eventId.contains(";")) {
+                // This is a virtual event.
+                val parts = eventId.split(";")
+                val event = eventRepository.findByCalendarAndId(calendarId, parts[0]) ?: return@ret ResponseEntity(HttpStatus.NOT_FOUND)
+                entityManager.detach(event)
+                event.apply {
+                    event.id = eventId
+                    event.virtualEventOverride =
+                        EventOverride(
+                            parts[0],
+                            ZonedDateTime.parse(parts[1]),
+                            EventOverride.ParentOverrideType.DELETION,
+                        )
+                }
+                eventRepository.save(event)
+                return@ret ResponseEntity.ok().build()
             }
 
             eventRepository.deleteByCalendarAndId(calendarId, eventId)
@@ -268,7 +307,7 @@ class CalendarService(
             }
         }
 
-        if (user != null && !calendar.public!!) {
+        if (user != null && !calendar.public) {
             // TODO: Sharing calendars?
             return if (calendar.owner == user.username) {
                 Pair(calendar, HttpStatus.OK.value())
@@ -278,7 +317,7 @@ class CalendarService(
         }
 
         // Unauthenticated and calendar does exist
-        if (!calendar.public!!) {
+        if (!calendar.public) {
             logger.debug("Returning 403 for non-public calendar")
             return Pair(null, HttpStatus.FORBIDDEN.value())
         }
@@ -294,17 +333,40 @@ class CalendarService(
      */
     fun patchEvent(
         calendarId: UUID,
-        event: EventDto,
-    ): ResponseEntity<EventDto> {
+        event: CalendarSeriesDto,
+    ): ResponseEntity<CalendarSeriesDto> {
         // Get the calendar.
         val calendar = getCalendarByIdWithAccessCheck(calendarId)
         if (calendar.first == null) {
             return ResponseEntity.status(calendar.second).build()
         }
 
+        // Safety check: Only allow overwriting if the event is in a calendar that the user
+        //               is allowed to access.
+        val baseEvent = eventRepository.findByIdOrNull(event.id) ?: return ResponseEntity.status(404).build()
+        if (baseEvent.calendar != calendarId || baseEvent.calendar != calendar.first!!.id) {
+            return ResponseEntity.status(400).build()
+        }
+
+        val override =
+            when (event.id.contains(";")) {
+                true -> {
+                    val parts = event.id.split(";")
+                    EventOverride(
+                        parts[0],
+                        ZonedDateTime.parse(parts[1]),
+                        EventOverride.ParentOverrideType.OVERRIDE,
+                    )
+                }
+
+                false -> {
+                    null
+                }
+            }
+
         val entity =
             Event(
-                id = UUID.fromString(event.id),
+                id = event.id,
                 calendar = calendarId,
                 title = event.title,
                 description = event.description,
@@ -315,11 +377,12 @@ class CalendarService(
                     ),
                 allDay = event.allDay,
                 place = event.place,
+                virtualEventOverride = override,
+                repeat = repetitionMapper.toDatabaseRepetitionConfig(event.recurrence),
             )
         eventRepository.save(entity)
-        entity.color = calendar.first!!.color
 
-        return ResponseEntity.ok(eventMapper.eventToEventDto(entity))
+        return ResponseEntity.ok(eventSeriesMapper.seriesToSeriesDto(entity, calendar.first!!.color))
     }
 
     /**
@@ -353,5 +416,38 @@ class CalendarService(
         calendarRepository.save(entity)
 
         return ResponseEntity.ok(calendarMapper.calendarToCalendarDto(entity))
+    }
+
+    /**
+     * Fetches a single event from the database.
+     *
+     * @param calendarId The UUID of the calendar.
+     * @param eventId The ID of the event.
+     * @return The {@link CalendarSeriesDto}.
+     */
+    fun getEvent(
+        calendarId: UUID,
+        eventId: String,
+    ): ResponseEntity<CalendarSeriesDto> {
+        if (eventId.contains(";")) {
+            // TODO: More detail
+            return ResponseEntity(HttpStatus.BAD_REQUEST)
+        }
+
+        // Get the calendar.
+        val calendar = getCalendarByIdWithAccessCheck(calendarId)
+        if (calendar.first == null) {
+            return ResponseEntity.status(calendar.second).build()
+        }
+
+        // Fetch the event
+        val event = eventRepository.findByIdOrNull(eventId) ?: return ResponseEntity.status(404).build()
+
+        return ResponseEntity.ok(
+            eventSeriesMapper.seriesToSeriesDto(
+                event,
+                calendar.first!!.color,
+            ),
+        )
     }
 }

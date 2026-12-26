@@ -11,16 +11,12 @@ import java.time.temporal.ChronoUnit
 abstract class BaseRecurrence(
     /** The date to start on. This is implicitly occurrence 0. */
     protected val startDate: ZonedDateTime,
-
     /** The start of the view. */
     protected val viewStartDate: ZonedDateTime,
-
     /** The end of the view. */
     protected val viewEndDate: ZonedDateTime,
-
     /** The end date of the event. */
     protected val endDate: ZonedDateTime?,
-
     /** The number of occurrences this event should have. */
     protected val occurrences: Int?,
 ) {
@@ -61,9 +57,10 @@ abstract class BaseRecurrence(
      * @return A pair of the event index and the next date the event will occur on.
      */
     open fun next(): Pair<Long, ZonedDateTime> {
-        val nextOccurrence = nextOccurrence(++counter)
-            .withHour(0)
-            .withMinute(0)
+        val nextOccurrence =
+            nextOccurrence(++counter)
+                .withHour(0)
+                .withMinute(0)
         return Pair(counter, nextOccurrence)
     }
 }
@@ -74,16 +71,12 @@ abstract class BaseRecurrence(
 class DailyRecurrence(
     /** The date to start on. This is implicitly occurrence 0. */
     startDate: ZonedDateTime,
-
     /** The start of the view. */
     viewStartDate: ZonedDateTime,
-
     /** The end of the view. */
     viewEndDate: ZonedDateTime,
-
     /** The end date of the event. */
     endDate: ZonedDateTime?,
-
     /** The number of occurrences this event should have. */
     occurrences: Int?,
 ) : BaseRecurrence(startDate, viewStartDate, viewEndDate, endDate, occurrences) {
@@ -112,19 +105,14 @@ class DailyRecurrence(
 class WeeklyRecurrence(
     /** The date to start on. This is implicitly occurrence 0. */
     startDate: ZonedDateTime,
-
     /** The start of the view. */
     viewStartDate: ZonedDateTime,
-
     /** The end of the view. */
     viewEndDate: ZonedDateTime,
-
     /** The end date of the event. */
     endDate: ZonedDateTime?,
-
     /** The number of occurrences this event should have. */
     occurrences: Int?,
-
     /** Weekdays that the event should occur on. */
     private val weekdays: List<DayOfWeek>,
 ) : BaseRecurrence(startDate, viewStartDate, viewEndDate, endDate, occurrences) {
@@ -204,19 +192,14 @@ class WeeklyRecurrence(
 class MonthlyRecurrence(
     /** The date to start on. This is implicitly occurrence 0. */
     startDate: ZonedDateTime,
-
     /** The start of the view. */
     viewStartDate: ZonedDateTime,
-
     /** The end of the view. */
     viewEndDate: ZonedDateTime,
-
     /** The end date of the event. */
     endDate: ZonedDateTime?,
-
     /** The number of occurrences this event should have. */
     occurrences: Int?,
-
     /** The repeat mode. */
     private val recurrenceMode: MonthlyRecurrenceMode,
 ) : BaseRecurrence(startDate, viewStartDate, viewEndDate, endDate, occurrences) {
@@ -315,30 +298,27 @@ class MonthlyRecurrence(
 class YearlyRecurrence(
     /** The date to start on. This is implicitly occurrence 0. */
     startDate: ZonedDateTime,
-
     /** The start of the view. */
     viewStartDate: ZonedDateTime,
-
     /** The end of the view. */
     viewEndDate: ZonedDateTime,
-
     /** The end date of the event. */
     endDate: ZonedDateTime?,
-
     /** The number of occurrences this event should have. */
     occurrences: Int?,
 ) : BaseRecurrence(startDate, viewStartDate, viewEndDate, endDate, occurrences) {
     init {
         assert((endDate != null).xor(occurrences != null))
 
-        counter = if (viewStartDate.isAfter(startDate)) {
-            ChronoUnit.YEARS.between(
-                viewStartDate.truncatedTo(ChronoUnit.DAYS),
-                startDate.truncatedTo(ChronoUnit.DAYS),
-            )
-        } else {
-            -1
-        }
+        counter =
+            if (viewStartDate.isAfter(startDate)) {
+                ChronoUnit.YEARS.between(
+                    viewStartDate.truncatedTo(ChronoUnit.DAYS),
+                    startDate.truncatedTo(ChronoUnit.DAYS),
+                )
+            } else {
+                -1
+            }
     }
 
     override fun nextOccurrence(n: Long): ZonedDateTime =
