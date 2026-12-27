@@ -13,6 +13,7 @@ mapstruct = "1.6.3"
 mockito-core = "5.23.0"
 mockito-kotlin = "6.3.0"
 postgresql = "42.7.13"
+testcontainers = "2.0.5"
 pf4j = "3.16.1"
 
 detekt = "2.0.0-alpha.6"
@@ -35,6 +36,7 @@ spring-boot-starter-validation = { module = "org.springframework.boot:spring-boo
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc-openapi" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 
 hypersistence-utils-hibernate = { module = "io.hypersistence:hypersistence-utils-hibernate-73", version.ref = "hypersistence-utils-hibernate" }
 jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin", version.ref = "jackson-module-kotlin" }
@@ -46,7 +48,9 @@ mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito-cor
 mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockito-kotlin" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito-core" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
-h2 = { module = "com.h2database:h2" }
+testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers"}
+testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter", version.ref = "testcontainers"}
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers"}
 pf4j = { module = "org.pf4j:pf4j", version.ref = "pf4j" }
 
 [plugins]

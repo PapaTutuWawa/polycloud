@@ -40,7 +40,10 @@ dependencies {
     // Testing
     testImplementation(libs.bundles.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)
-    testRuntimeOnly(libs.h2)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers)
+    testImplementation(libs.testcontainers.junit)
+    testImplementation(libs.testcontainers.postgresql)
 }
 
 tasks.withType<BootRun> {

@@ -5,6 +5,7 @@ import me.polynom.polycloud.database.MigrationManager
 import me.polynom.polycloud.persistence.entities.Migration
 import me.polynom.polycloud.persistence.repository.MigrationRepository
 import me.polynom.polycloud.plugin.app.PolycloudPlugin
+import me.polynom.polycloud.testutils.PostgresIntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration
@@ -24,8 +25,8 @@ import kotlin.test.assertTrue
 
 @SpringBootTest(
     classes = [PluginPersistenceTest.TestApplication::class],
-    properties = ["spring.datasource.url=jdbc:h2:mem:plugins;MODE=PostgreSQL;DB_CLOSE_DELAY=-1"],
 )
+@PostgresIntegrationTest
 class PluginPersistenceTest {
     @Autowired
     lateinit var registry: PluginRegistry
