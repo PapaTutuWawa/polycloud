@@ -5,17 +5,23 @@ import me.polynom.polycloud.database.exceptions.MigrationDatabaseSetupException
 import me.polynom.polycloud.database.exceptions.MigrationFailureException
 import me.polynom.polycloud.persistence.entities.Migration
 import me.polynom.polycloud.persistence.repository.MigrationRepository
+import me.polynom.polycloud.plugins.InstalledPlugin
+import me.polynom.polycloud.plugins.PluginContexts
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import org.springframework.context.SmartLifecycle
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionDefinition
 import java.io.IOException
 import java.net.URI
 import java.net.URL
+import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.jar.JarFile
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 
 /**
@@ -42,7 +48,7 @@ class MigrationManager(
     private val transactionManager: PlatformTransactionManager,
     /** The repository for migration records. */
     private val migrationRepository: MigrationRepository,
-) {
+) : SmartLifecycle {
     /** Logging. */
     private val logger: Logger = LoggerFactory.getLogger(javaClass)
 
@@ -228,6 +234,52 @@ class MigrationManager(
             logger.error("Failed to run migration [{}]. Rolling back.", name, e)
             transactionManager.rollback(status)
             throw MigrationFailureException()
+        }
+    }
+
+    @Volatile
+    private var running = false
+
+    // Core's migrations run before any plugin context starts.
+    override fun getPhase() = PluginContexts.PHASE - 1
+
+    override fun isRunning() = running
+
+    override fun start() {
+        runMigrations()
+        running = true
+    }
+
+    override fun stop() {
+        running = false
+    }
+
+    /**
+     * Runs the migrations shipped in a plugin bundle's own jars.
+     *
+     * @param plugin    The installed plugin.
+     */
+    fun runPluginMigrations(plugin: InstalledPlugin) {
+        initialiseDatabase()
+        val jars = plugin.path.listDirectoryEntries("*.jar").map { it.toUri().toURL() }
+        val scripts =
+            URLClassLoader(jars.toTypedArray(), null).use { loader ->
+                PathMatchingResourcePatternResolver(loader)
+                    .getResources("classpath*:db/migrations/V*__*.sql")
+                    .map { it.filename!! to it.getContentAsString(Charsets.UTF_8) }
+            }
+
+        val latestMigration = getLatestMigration(plugin.id)
+        val migrationsToRun =
+            scripts
+                .sortedBy { versionFromMigrationName(it.first) }
+                .filter { latestMigration == null || versionFromMigrationName(it.first) > latestMigration }
+        if (migrationsToRun.isEmpty()) {
+            logger.info("No migrations required for plugin [{}]", plugin.id)
+        }
+        for ((name, content) in migrationsToRun) {
+            logger.info("Running migration [{}] for [{}]", name, plugin.id)
+            runMigration(plugin.id, name, content)
         }
     }
 
