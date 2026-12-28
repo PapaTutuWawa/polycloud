@@ -2,7 +2,6 @@ package me.polynom.polycloud.apps.files.api
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.constants.TusConstants
 import me.polynom.polycloud.apps.files.constants.TusHeaders
 import me.polynom.polycloud.apps.files.exceptions.TusWrongVersionException
@@ -11,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice(assignableTypes = [FilesUploadApiController::class])
-@PluginEnabled
 class TusVersionHeaderAdvice {
     @ModelAttribute
     fun checkTusVersion(

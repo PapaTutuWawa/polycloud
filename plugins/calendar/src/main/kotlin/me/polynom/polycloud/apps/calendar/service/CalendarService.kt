@@ -6,7 +6,6 @@ import me.polynom.polycloud.apps.calendar.api.dto.CalendarDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventListingRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventCreationRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventDto
-import me.polynom.polycloud.apps.calendar.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.calendar.mappers.CalendarMapper
 import me.polynom.polycloud.apps.calendar.mappers.EventMapper
 import me.polynom.polycloud.apps.calendar.persistence.entities.Calendar
@@ -30,7 +29,6 @@ import java.util.UUID
  * Service holding the API logic.
  */
 @Service
-@PluginEnabled
 class CalendarService(
     /** The calendar CRUD repository. */
     private val calendarRepository: CalendarRepository,

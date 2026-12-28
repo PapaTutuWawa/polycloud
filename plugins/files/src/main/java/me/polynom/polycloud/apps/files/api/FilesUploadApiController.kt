@@ -2,7 +2,6 @@ package me.polynom.polycloud.apps.files.api
 
 import jakarta.validation.constraints.PositiveOrZero
 import me.polynom.polycloud.apps.files.api.dto.TusUploadMetadata
-import me.polynom.polycloud.apps.files.autoconfigure.PluginEnabled
 import me.polynom.polycloud.apps.files.constants.TusConstants
 import me.polynom.polycloud.apps.files.constants.TusHeaders
 import me.polynom.polycloud.apps.files.exceptions.TusInvalidUploadMetadataException
@@ -26,7 +25,6 @@ import java.net.URI
 import java.util.UUID
 
 @RestController
-@PluginEnabled
 @RequestMapping("/api/apps/files")
 class FilesUploadApiController(
     val uploadService: UploadService,

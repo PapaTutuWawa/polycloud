@@ -8,22 +8,12 @@ me:
   polynom:
     polycloud:
       apps:
-        example:
-          enabled: true
         files:
-          enabled: true
           storage:
             local:
-        calendar:
-          enabled: true
       auth:
         jwt:
           secret: abc123
-        stub:
-          enabled: true
-        auth:
-          stub:
-            enabled: true
 
 # Enable debug logging for everything polycloud
 logging:
