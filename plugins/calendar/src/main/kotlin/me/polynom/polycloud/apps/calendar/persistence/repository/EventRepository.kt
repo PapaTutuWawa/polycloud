@@ -10,31 +10,66 @@ import java.util.UUID
 /**
  * Repository for event entities.
  */
-interface EventRepository : CrudRepository<Event, UUID> {
-    /**
-     * Finds all events inside a calendar.
-     *
-     * @param calendar  The UUID of the calendar.
-     */
-    fun findAllByCalendar(calendar: UUID): List<Event>
-
+interface EventRepository : CrudRepository<Event, String> {
     /**
      * Deletes an event based on the event ID and the calendar.
      *
      * @param calendar  The calendar's UUID.
-     * @param id        The event's UUID.
+     * @param id        The event's ID.
      */
     fun deleteByCalendarAndId(
         calendar: UUID,
-        id: UUID,
+        id: String,
     )
+
+    /**
+     * Finds an event by its ID and the associated calendar.
+     *
+     * @param calendar The calendar's UUID.
+     * @param id       The event's ID.
+     */
+    fun findByCalendarAndId(
+        calendar: UUID,
+        id: String,
+    ): Event?
+
+    // TODO: Unify this with the other API.
 
     /**
      * Finds all events that somehow overlap with the specified timeframe.
      *
      * @param calendarIds   The UUIDs of the calendars.
      * @param timeframe     The timeframe that has to overlap the event's duration.
-     * @param user          The user that is doing the request.
+     */
+    @NativeQuery(
+        """
+        SELECT
+            event.*
+        FROM
+            event
+        JOIN calendar ON event.calendar = calendar.id
+        WHERE
+            (calendar.public = TRUE OR calendar.owner = ?1) AND
+            event.calendar IN ?2 AND
+            event.parent_id IS NULL AND
+            (
+                event.timeframe && ?3 OR
+                event.repeat_valid_until IS NOT NULL AND
+                    tstzrange(lower(event.timeframe), event.repeat_valid_until, '()') && ?3
+                    OR (event.repeat_mode IS NOT NULL AND event.repeat_valid_until IS NULL AND tstzrange(lower(event.timeframe), NULL, '()') && ?3)
+            )
+        """,
+    )
+    fun findAllByCalenderIdsAndTimeframeOverlapWithTimeframe(
+        username: String?,
+        calendarIds: List<UUID>,
+        timeframe: Range<ZonedDateTime>,
+    ): List<Event>
+
+    /**
+     * Find events that have a given one as a parent.
+     *
+     * @param parentIds List of event IDs to query parents of.
      */
     @NativeQuery(
         """
@@ -45,12 +80,8 @@ interface EventRepository : CrudRepository<Event, UUID> {
             event
         JOIN calendar ON event.calendar = calendar.id
         WHERE
-            event.calendar IN ?1 AND
-            event.timeframe && ?2
+            event.parent_id IN ?1
         """,
     )
-    fun findAllByCalenderIdsAndTimeframeOverlapWithTimeframe(
-        calendarIds: List<UUID>,
-        timeframe: Range<ZonedDateTime>,
-    ): List<Event>
+    fun findAllByParentIds(parentIds: List<String>): List<Event>
 }

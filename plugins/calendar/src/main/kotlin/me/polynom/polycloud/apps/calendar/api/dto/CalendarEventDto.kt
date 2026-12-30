@@ -6,7 +6,7 @@ import java.util.UUID
 /**
  * DTO for a single event.
  */
-data class EventDto(
+data class CalendarEventDto(
     /** The ID of the event. */
     val id: String,
     /** The name of the event. */
@@ -25,4 +25,6 @@ data class EventDto(
     val calendar: UUID,
     /** The color of the calendar. */
     val color: String? = null,
+    /** The series information. */
+    val seriesInfo: SeriesInfoDto? = null,
 )
