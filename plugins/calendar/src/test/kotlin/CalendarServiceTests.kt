@@ -1,4 +1,6 @@
 import jakarta.persistence.EntityManager
+import me.polynom.polycloud.apps.calendar.exceptions.NotFoundException
+import me.polynom.polycloud.apps.calendar.exceptions.PermissionDeniedException
 import me.polynom.polycloud.apps.calendar.mappers.CalendarEventMapper
 import me.polynom.polycloud.apps.calendar.mappers.CalendarMapper
 import me.polynom.polycloud.apps.calendar.mappers.CalendarSeriesMapper
@@ -11,7 +13,7 @@ import me.polynom.polycloud.apps.calendar.service.VirtualEventService
 import me.polynom.polycloud.plugin.auth.UserContext
 import me.polynom.polycloud.plugin.auth.dto.AuthVerificationResult
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertNull
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
@@ -75,9 +77,9 @@ class CalendarServiceTests {
         whenever(userContext.getUser()).thenReturn(null)
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
-        val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertNull(response.first)
-        assertEquals(403, response.second)
+        assertThrows<PermissionDeniedException> {
+            calendarService.getCalendarByIdWithAccessCheck(id)
+        }
     }
 
     @Test
@@ -88,8 +90,7 @@ class CalendarServiceTests {
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
         val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertEquals(calendar, response.first)
-        assertEquals(200, response.second)
+        assertEquals(calendar, response)
     }
 
     @Test
@@ -98,9 +99,9 @@ class CalendarServiceTests {
         whenever(userContext.getUser()).thenReturn(null)
         whenever(calendarRepo.findById(id)).thenReturn(Optional.empty())
 
-        val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertNull(response.first)
-        assertEquals(403, response.second)
+        assertThrows<PermissionDeniedException> {
+            calendarService.getCalendarByIdWithAccessCheck(id)
+        }
     }
 
     @Test
@@ -114,8 +115,7 @@ class CalendarServiceTests {
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
         val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertEquals(calendar, response.first)
-        assertEquals(200, response.second)
+        assertEquals(calendar, response)
     }
 
     @Test
@@ -129,8 +129,7 @@ class CalendarServiceTests {
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
         val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertEquals(calendar, response.first)
-        assertEquals(200, response.second)
+        assertEquals(calendar, response)
     }
 
     @Test
@@ -143,9 +142,9 @@ class CalendarServiceTests {
         )
         whenever(calendarRepo.findById(id)).thenReturn(Optional.of(calendar))
 
-        val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertNull(response.first)
-        assertEquals(404, response.second)
+        assertThrows<NotFoundException> {
+            calendarService.getCalendarByIdWithAccessCheck(id)
+        }
     }
 
     @Test
@@ -157,9 +156,9 @@ class CalendarServiceTests {
         )
         whenever(calendarRepo.findById(id)).thenReturn(Optional.empty())
 
-        val response = calendarService.getCalendarByIdWithAccessCheck(id)
-        assertNull(response.first)
-        assertEquals(404, response.second)
+        assertThrows<NotFoundException> {
+            calendarService.getCalendarByIdWithAccessCheck(id)
+        }
     }
 
     private fun createCalendar(

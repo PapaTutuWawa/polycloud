@@ -7,12 +7,18 @@ import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarEventListingRequestDto
 import me.polynom.polycloud.apps.calendar.api.dto.CalendarSeriesDto
 import me.polynom.polycloud.apps.calendar.api.dto.EventCreationRequestDto
+import me.polynom.polycloud.apps.calendar.api.validator.RealEventId
+import me.polynom.polycloud.apps.calendar.exceptions.ErrorCodes
+import me.polynom.polycloud.apps.calendar.exceptions.NotFoundException
+import me.polynom.polycloud.apps.calendar.exceptions.PermissionDeniedException
 import me.polynom.polycloud.apps.calendar.service.CalendarService
+import me.polynom.polycloud.plugin.dto.ErrorDto
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CrossOrigin
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -34,6 +40,40 @@ class CalendarApiController(
     /** The logic implementation of the API. */
     private val service: CalendarService,
 ) {
+    /**
+     * Exception handler for {@link PermissionDeniedException} exceptions.
+     *
+     * @param exc The raised exception.
+     * @return An error DTO with an appropriate status code.
+     */
+    @ExceptionHandler(PermissionDeniedException::class)
+    fun permissionDeniedHandler(exc: PermissionDeniedException): ResponseEntity<ErrorDto> =
+        ResponseEntity
+            .status(HttpStatus.FORBIDDEN)
+            .body(
+                ErrorDto(
+                    "me.polynom.calendar",
+                    errorCode = ErrorCodes.PERMISSION_DENIED.value,
+                ),
+            )
+
+    /**
+     * Exception handler for {@link NotFoundException} exceptions.
+     *
+     * @param exc The raised exception.
+     * @return An error DTO with an appropriate status code.
+     */
+    @ExceptionHandler(NotFoundException::class)
+    fun notFoundHandler(exc: NotFoundException): ResponseEntity<ErrorDto> =
+        ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(
+                ErrorDto(
+                    "me.polynom.calendar",
+                    errorCode = ErrorCodes.NOT_FOUND.value,
+                ),
+            )
+
     @Operation(summary = "Returns a list of all calendars that this user owns.")
     @GetMapping("/calendars", produces = [MediaType.APPLICATION_JSON_VALUE])
     fun getCalendars(): List<CalendarDto> = service.getCalendars()
@@ -47,22 +87,25 @@ class CalendarApiController(
 
     @Operation(summary = "Gets a calendar by its ID.")
     @GetMapping("/calendar/{id}")
+    @ResponseStatus(HttpStatus.OK)
     fun getCalendarById(
         @PathVariable id: UUID,
-    ): ResponseEntity<CalendarDto> = service.getCalendarById(id)
+    ): CalendarDto = service.getCalendarById(id)
 
     @Operation(summary = "Deletes a calendar.")
     @DeleteMapping("/calendar/{calendarId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteCalendar(
         @PathVariable calendarId: UUID,
-    ): ResponseEntity<Void> = service.deleteCalendar(calendarId)
+    ) = service.deleteCalendar(calendarId)
 
     @Operation(summary = "Patches a calendar.")
     @PatchMapping("/calendar/{calendarId}")
+    @ResponseStatus(HttpStatus.OK)
     fun patchCalendar(
         @PathVariable calendarId: UUID,
         @RequestBody calendar: CalendarDto,
-    ): ResponseEntity<CalendarDto> = service.patchCalendar(calendarId, calendar)
+    ): CalendarDto = service.patchCalendar(calendarId, calendar)
 
     @Operation(summary = "Creates an event.")
     @PostMapping("/calendar/{calendarId}/event")
@@ -70,7 +113,7 @@ class CalendarApiController(
     fun createEvent(
         @PathVariable calendarId: UUID,
         @RequestBody request: EventCreationRequestDto,
-    ): ResponseEntity<CalendarSeriesDto> = service.createEvent(calendarId, request)
+    ): CalendarSeriesDto = service.createEvent(calendarId, request)
 
     @Operation(summary = "Updates an event.")
     @PatchMapping("/calendar/{calendarId}/event")
@@ -78,28 +121,31 @@ class CalendarApiController(
     fun patchEvent(
         @PathVariable calendarId: UUID,
         @RequestBody event: CalendarSeriesDto,
-    ): ResponseEntity<CalendarSeriesDto> = service.patchEvent(calendarId, event)
+    ): CalendarSeriesDto = service.patchEvent(calendarId, event)
 
     @Operation(summary = "Deletes an event.")
     @DeleteMapping("/calendar/{calendarId}/event/{eventId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteEvent(
         @PathVariable calendarId: UUID,
         @PathVariable eventId: String,
-    ): ResponseEntity<Void> = service.deleteEvent(calendarId, eventId)
+    ) = service.deleteEvent(calendarId, eventId)
 
     @Operation(summary = "Retrieves a single series event.")
     @GetMapping("/calendar/{calendarId}/event/{eventId}")
+    @ResponseStatus(HttpStatus.OK)
     fun getEvent(
         @PathVariable calendarId: UUID,
-        @PathVariable eventId: String,
-    ): ResponseEntity<CalendarSeriesDto> = service.getEvent(calendarId, eventId)
+        @PathVariable @RealEventId eventId: String,
+    ): CalendarSeriesDto = service.getEvent(calendarId, eventId)
 
     @Operation(summary = "Lists events in multiple calendars.")
     @PostMapping("/calendar/events")
+    @ResponseStatus(HttpStatus.OK)
     fun getEventsForMultipleCalendars(
         @RequestBody request: CalendarEventListingRequestDto,
         @RequestParam("start") start: Long,
         @RequestParam("end") end: Long,
         @RequestParam("tz") timezone: String,
-    ): ResponseEntity<List<CalendarEventDto>> = service.getEventsForMultipleCalendars(request, start, end, timezone)
+    ): List<CalendarEventDto> = service.getEventsForMultipleCalendars(request, start, end, timezone)
 }
